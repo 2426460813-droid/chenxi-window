@@ -1,0 +1,3530 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<title>陈曦的窗 · No.01 火把与灰雾 | Torch &amp; Mist</title>
+<meta name="description" content="零依赖单文件微缩互动剧场：举着火把走进灰雾，看光圈瞬间缩到脚边、听洞窟回声沉下去，为雾深处的蓝白鬼火举灯片刻。" />
+<link rel="alternate" type="application/rss+xml" title="陈曦的窗 · RSS" href="./feed.xml" />
+<style>
+  :root {
+    --void: #080a0f;
+    --slate: #111621;
+    --slate-soft: rgba(14, 18, 28, 0.88);
+    --slate-hover: rgba(24, 31, 46, 0.94);
+    --brass: #b88c42;
+    --brass-bright: #e2b866;
+    --brass-line: rgba(184, 140, 66, 0.36);
+    --amber: #f5b04c;
+    --mist: #8ea5bd;
+    --ice: #7cd6ff;
+    --hp: #e2645a;
+    --hp-bg: #351719;
+    --mp: #5aa9ec;
+    --mp-bg: #12263a;
+    --good: #4f9a5b;
+    --paper: #efe4cc;
+    --paper-edge: #d9c49d;
+    --ink: #2c221b;
+    --ink-muted: #655240;
+    --red-chalk: #c94743;
+    --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+    --font-serif: "Songti SC", "STSong", "Noto Serif SC", "Georgia", "Times New Roman", serif;
+    --font-mono: ui-monospace, "Cascadia Mono", "Consolas", monospace;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--void);
+    color: #efe9dc;
+    font-family: var(--font-sans);
+    user-select: none;
+    touch-action: manipulation;
+  }
+
+  #stage {
+    position: fixed;
+    inset: 0;
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    cursor: pointer;
+    background: var(--void);
+  }
+
+  /* Subtle non-animated vignette frame (opaque shadow only) */
+  .frame-vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.72);
+    z-index: 2;
+  }
+
+  /* Top HUD */
+  .hud-top {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    z-index: 10;
+    pointer-events: none;
+    transition: opacity 0.28s ease;
+  }
+
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    pointer-events: auto;
+  }
+
+  .pill-btn, .pill-static {
+    appearance: none;
+    border: 1px solid var(--brass-line);
+    background: var(--slate-soft);
+    color: #f3ecdd;
+    border-radius: 999px;
+    padding: 7px 13px;
+    font-size: 13px;
+    line-height: 1.2;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+  }
+
+  .pill-btn {
+    cursor: pointer;
+  }
+
+  .pill-btn:hover {
+    background: var(--slate-hover);
+    border-color: rgba(226, 184, 102, 0.7);
+  }
+
+  .pill-btn:active { transform: translateY(1px); }
+
+  .pill-btn.active {
+    background: rgba(66, 46, 20, 0.94);
+    border-color: var(--brass-bright);
+    color: #ffe8b8;
+  }
+
+  .brand-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--amber);
+    box-shadow: 0 0 8px rgba(245, 176, 76, 0.85);
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    font-weight: 600;
+    letter-spacing: 0.03em;
+  }
+
+  .brand-sub {
+    color: #c8bfa9;
+    font-size: 12px;
+  }
+
+  .time-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #f5b04c;
+    flex-shrink: 0;
+  }
+
+  .time-dot.night { background: #a8c4e8; }
+
+  .mist-tag {
+    display: none;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    background: rgba(95, 119, 145, 0.35);
+    border: 1px solid rgba(142, 165, 189, 0.55);
+    color: #dbe8f5;
+  }
+
+  .mist-tag.show { display: inline-flex; }
+
+  /* Bottom HUD */
+  .hud-bottom {
+    position: fixed;
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    z-index: 10;
+    pointer-events: none;
+    transition: opacity 0.28s ease;
+  }
+
+  .whisper-toast {
+    max-width: min(620px, 94vw);
+    padding: 8px 15px;
+    border-radius: 14px;
+    background: rgba(16, 20, 30, 0.92);
+    border: 1px solid rgba(184, 140, 66, 0.45);
+    color: #f3e8cf;
+    font-size: 13px;
+    line-height: 1.4;
+    text-align: center;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    pointer-events: none;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  }
+
+  .whisper-toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .stat-strip {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 8px 14px;
+    border-radius: 16px;
+    background: var(--slate-soft);
+    border: 1px solid var(--brass-line);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.52);
+    font-size: 12px;
+  }
+
+  .stat-meter {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .stat-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: #c5baa4;
+    letter-spacing: 0.04em;
+  }
+
+  .meter-bar {
+    width: 66px;
+    height: 7px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: #231919;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .meter-bar.mp { background: var(--mp-bg); }
+
+  .meter-fill {
+    height: 100%;
+    background: var(--hp);
+    transition: width 0.24s ease;
+  }
+
+  .meter-fill.mp { background: var(--mp); }
+
+  .stat-val {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: #f4eee2;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-sep {
+    width: 1px;
+    height: 16px;
+    background: rgba(184, 140, 66, 0.25);
+  }
+
+  .inv-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(24, 30, 44, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #e6decd;
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+
+  .inv-chip.clickable {
+    cursor: pointer;
+    border-color: rgba(226, 100, 90, 0.65);
+    background: rgba(74, 24, 24, 0.88);
+    color: #ffe2de;
+  }
+
+  .inv-chip.clickable:hover {
+    background: rgba(98, 30, 30, 0.95);
+    border-color: #ff8e86;
+  }
+
+  .inv-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .hint-line {
+    font-size: 12px;
+    color: rgba(224, 214, 192, 0.78);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+    transition: opacity 0.5s ease;
+    text-align: center;
+  }
+
+  .hint-line.fade { opacity: 0; }
+
+  /* Clean recording mode */
+  .restore-clean-btn {
+    position: fixed;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    z-index: 40;
+    appearance: none;
+    border: 1px solid rgba(226, 184, 102, 0.35);
+    background: rgba(12, 16, 24, 0.68);
+    color: #efe5cf;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 12px;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+
+  body.clean-mode .hud-top,
+  body.clean-mode .hud-bottom {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  body.clean-mode .hud-top .hud-group,
+  body.clean-mode .hud-bottom .stat-strip {
+    pointer-events: none;
+  }
+
+  body.clean-mode .restore-clean-btn {
+    opacity: 0.26;
+    pointer-events: auto;
+  }
+
+  body.clean-mode .restore-clean-btn:hover {
+    opacity: 0.92;
+  }
+
+  /* Overlay dim veil (plain alpha fill) */
+  .overlay-mask {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 7, 12, 0.74);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    z-index: 30;
+  }
+
+  .overlay-mask.open { display: flex; }
+
+  /* Parchment Folio Card */
+  .folio {
+    width: min(560px, 94vw);
+    max-height: min(86vh, 720px);
+    overflow-y: auto;
+    border-radius: 14px;
+    color: var(--ink);
+    background:
+      radial-gradient(circle at 18% 12%, rgba(255, 250, 234, 0.72), transparent 52%),
+      radial-gradient(circle at 86% 88%, rgba(204, 174, 125, 0.45), transparent 58%),
+      linear-gradient(160deg, #f3e9d3 0%, #ead9b8 62%, #e0caa1 100%);
+    border: 2px solid #9c7948;
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 248, 230, 0.65),
+      inset 0 0 36px rgba(128, 92, 48, 0.22),
+      0 22px 60px rgba(0, 0, 0, 0.72);
+    padding: 22px 24px 20px;
+    position: relative;
+  }
+
+  .folio-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid rgba(110, 82, 48, 0.35);
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+  }
+
+  .folio-kicker {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #7d5b34;
+    margin-bottom: 4px;
+  }
+
+  .folio-title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 22px;
+    line-height: 1.25;
+    color: #241911;
+  }
+
+  .folio-close {
+    appearance: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid rgba(120, 82, 42, 0.5);
+    background: rgba(180, 62, 54, 0.9);
+    color: #fff6ed;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .folio-close:hover { background: #a82e29; }
+
+  .folio-body {
+    font-size: 14.5px;
+    line-height: 1.72;
+    color: #2e231a;
+  }
+
+  .crease-box {
+    background: rgba(255, 250, 238, 0.58);
+    border-left: 3px solid #9c7948;
+    border-radius: 0 8px 8px 0;
+    padding: 12px 14px;
+    margin: 12px 0;
+  }
+
+  .crease-box.trap {
+    border-left-color: var(--red-chalk);
+    background: rgba(247, 228, 221, 0.72);
+  }
+
+  .crease-row {
+    margin: 0 0 6px;
+  }
+
+  .crease-row:last-child { margin-bottom: 0; }
+
+  .crease-tag {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #7d5b34;
+    margin-right: 4px;
+  }
+
+  .crease-box.trap .crease-tag { color: #9c2e2a; }
+
+  /* Chest preview card */
+  .equip-preview {
+    display: grid;
+    grid-template-columns: 76px 1fr;
+    gap: 14px;
+    align-items: center;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(63, 108, 152, 0.45);
+    background: rgba(226, 234, 240, 0.55);
+    margin: 10px 0 12px;
+  }
+
+  .equip-icon {
+    width: 72px;
+    height: 72px;
+    border-radius: 10px;
+    border: 2px solid #4d80b8;
+    background: linear-gradient(155deg, #27374b, #161f2b);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .robe-swatch {
+    width: 44px;
+    height: 46px;
+    position: relative;
+  }
+
+  .robe-swatch::before {
+    content: "";
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    right: 4px;
+    bottom: 2px;
+    background: linear-gradient(180deg, #c6a979 0%, #9b7d50 100%);
+    clip-path: polygon(18% 0%, 82% 0%, 100% 34%, 82% 40%, 82% 100%, 18% 100%, 18% 40%, 0% 34%);
+    border-radius: 3px;
+  }
+
+  .robe-swatch::after {
+    content: "";
+    position: absolute;
+    left: 11px;
+    right: 11px;
+    top: 25px;
+    height: 6px;
+    background: #543b25;
+    border-top: 1px solid #d4af59;
+    border-radius: 2px;
+  }
+
+  .delta-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+
+  .delta-pill {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(79, 154, 91, 0.16);
+    border: 1px solid rgba(57, 120, 68, 0.45);
+    color: #215c2b;
+    font-weight: 600;
+  }
+
+  .delta-pill.equipped {
+    background: rgba(184, 140, 66, 0.22);
+    border-color: rgba(138, 100, 38, 0.45);
+    color: #5b3f16;
+  }
+
+  /* Bestiary Folio */
+  .bestiary-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+
+  .realm-tabs, .diff-tabs {
+    display: inline-flex;
+    gap: 4px;
+    background: rgba(122, 92, 56, 0.14);
+    border-radius: 999px;
+    padding: 3px;
+  }
+
+  .tab-chip {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: #5b4630;
+    font-size: 12px;
+    font-family: inherit;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .tab-chip.active {
+    background: #3b2a1a;
+    color: #f4e6c8;
+    font-weight: 600;
+  }
+
+  .tab-chip.muted {
+    color: #8c7b67;
+  }
+
+  .monster-list {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+
+  .monster-btn {
+    appearance: none;
+    border: 1px solid rgba(110, 82, 48, 0.4);
+    background: rgba(255, 249, 235, 0.56);
+    color: #36271b;
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .monster-btn.active {
+    background: #2f3b4c;
+    border-color: #6abce6;
+    color: #e6f6ff;
+    font-weight: 600;
+  }
+
+  .monster-btn.locked {
+    background: rgba(130, 118, 102, 0.22);
+    color: #7c6f60;
+    border-style: dashed;
+  }
+
+  .monster-card {
+    background: rgba(255, 250, 239, 0.68);
+    border: 1px solid rgba(124, 92, 54, 0.42);
+    border-radius: 10px;
+    padding: 14px;
+  }
+
+  .monster-top {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .monster-portrait {
+    width: 68px;
+    height: 68px;
+    border-radius: 10px;
+    background: radial-gradient(circle at 50% 45%, #24374c, #101620);
+    border: 1.5px solid #8a6e44;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 28px;
+  }
+
+  .ghost-flame-badge {
+    width: 30px;
+    height: 40px;
+    border-radius: 50% 50% 46% 46% / 68% 68% 36% 36%;
+    background: radial-gradient(circle at 50% 62%, #ffffff 0%, #99ebff 36%, #3da6e8 72%, rgba(61, 166, 232, 0) 100%);
+    box-shadow: 0 0 18px rgba(111, 208, 255, 0.85);
+    transform: rotate(-4deg);
+  }
+
+  .monster-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: #4f3d2c;
+  }
+
+  .monster-stats span {
+    background: rgba(120, 92, 56, 0.12);
+    padding: 2px 7px;
+    border-radius: 6px;
+  }
+
+  .quote-block {
+    margin: 12px 0 6px;
+    padding: 10px 14px;
+    border-left: 3px solid #4e9bc2;
+    background: rgba(212, 234, 245, 0.42);
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 15px;
+    color: #1f2f3d;
+  }
+
+  .quote-attr {
+    display: block;
+    margin-top: 4px;
+    font-style: normal;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: #4c6273;
+  }
+
+  .inline-whisper {
+    font-size: 12.5px;
+    color: #7d5b34;
+    min-height: 18px;
+    margin-top: 6px;
+  }
+
+  /* Folio action buttons */
+  .folio-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(110, 82, 48, 0.28);
+  }
+
+  .btn-primary, .btn-secondary {
+    appearance: none;
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-size: 13.5px;
+    font-family: inherit;
+    cursor: pointer;
+    font-weight: 600;
+    transition: transform 0.12s ease, background-color 0.16s ease;
+  }
+
+  .btn-primary {
+    border: 1px solid #845920;
+    background: #3d2a16;
+    color: #f8e8c8;
+  }
+
+  .btn-primary:hover { background: #52391d; }
+  .btn-primary.ice { background: #1e4b66; border-color: #6bc6ee; color: #e8f8ff; }
+  .btn-primary.ice:hover { background: #265f82; }
+  .btn-primary:disabled { opacity: 0.62; cursor: default; }
+
+  .btn-secondary {
+    border: 1px solid rgba(110, 82, 48, 0.45);
+    background: rgba(255, 249, 236, 0.62);
+    color: #463220;
+  }
+
+  .btn-secondary:hover { background: rgba(255, 250, 240, 0.9); }
+
+  /* Side Drawers (Catalog & Creases) */
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 7, 12, 0.62);
+    display: none;
+    z-index: 32;
+  }
+
+  .drawer-backdrop.open { display: block; }
+
+  .drawer {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    width: min(400px, 92vw);
+    background: #101520;
+    border-color: var(--brass-line);
+    border-style: solid;
+    border-width: 0;
+    color: #efe8da;
+    padding: 20px 20px 24px;
+    overflow-y: auto;
+    z-index: 33;
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.72);
+    display: none;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .drawer.open { display: flex; }
+  .drawer.left { left: 0; border-right-width: 1px; }
+  .drawer.right { right: 0; border-left-width: 1px; }
+
+  .drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(184, 140, 66, 0.25);
+    padding-bottom: 10px;
+  }
+
+  .drawer-head h2 {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 19px;
+    color: #f6ead0;
+  }
+
+  .drawer-section {
+    background: rgba(20, 26, 39, 0.9);
+    border: 1px solid rgba(184, 140, 66, 0.24);
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 13.5px;
+    line-height: 1.65;
+  }
+
+  .drawer-section h3 {
+    margin: 0 0 6px;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    color: var(--brass-bright);
+  }
+
+  .issue-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
+  }
+
+  .issue-row:last-child { border-bottom: 0; padding-bottom: 0; }
+
+  .rss-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .rss-input {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 9px;
+    border-radius: 8px;
+    border: 1px solid rgba(184, 140, 66, 0.35);
+    background: #0a0d14;
+    color: #d9d0bd;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+
+  .crease-entry {
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(184, 140, 66, 0.22);
+    background: rgba(22, 28, 41, 0.92);
+    margin-bottom: 8px;
+  }
+
+  .crease-entry.unlocked {
+    cursor: pointer;
+    border-color: rgba(226, 184, 102, 0.45);
+  }
+
+  .crease-entry.unlocked:hover {
+    background: rgba(31, 40, 58, 0.96);
+  }
+
+  .crease-entry.locked {
+    opacity: 0.62;
+    border-style: dashed;
+  }
+
+  .crease-entry-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #f4e6c6;
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .crease-entry-sub {
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #c2b8a3;
+  }
+
+  .dark-btn {
+    appearance: none;
+    border: 1px solid rgba(184, 140, 66, 0.42);
+    background: rgba(44, 34, 22, 0.85);
+    color: #f4e3be;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 12.5px;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .dark-btn:hover { background: rgba(66, 49, 28, 0.95); }
+
+  .dark-btn.ghost {
+    background: transparent;
+    color: #d6cbb5;
+  }
+
+  /* Responsive mobile layout */
+  @media (max-width: 720px) {
+    .hud-top {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+    }
+    .hud-group {
+      justify-content: space-between;
+      gap: 5px;
+    }
+    .pill-btn, .pill-static {
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+    .brand-sub { display: none; }
+    .stat-strip {
+      width: 100%;
+      padding: 7px 9px;
+      gap: 6px 8px;
+      border-radius: 12px;
+    }
+    .meter-bar { width: 44px; }
+    .stat-sep { display: none; }
+    .hint-line { font-size: 11px; }
+    .whisper-toast { font-size: 12px; padding: 7px 12px; }
+    .folio { padding: 18px 16px 16px; }
+    .folio-title { font-size: 19px; }
+    .equip-preview { grid-template-columns: 60px 1fr; gap: 10px; }
+    .equip-icon { width: 58px; height: 58px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stage" aria-label="火把与灰雾：互动石砖地牢画布"></canvas>
+<div class="frame-vignette"></div>
+
+<header class="hud-top">
+  <div class="hud-group">
+    <button class="pill-btn" id="btn-catalog" type="button" title="打开目录与订阅">
+      <span class="brand-dot"></span>
+      <span class="brand-title">陈曦的窗</span>
+      <span class="brand-sub">· No.01 火把与灰雾</span>
+    </button>
+    <div class="pill-static" id="pill-time">
+      <span class="time-dot" id="time-dot"></span>
+      <span id="time-label">黄昏 Dusk</span>
+      <span class="mist-tag" id="mist-tag">雾中</span>
+    </div>
+  </div>
+  <div class="hud-group">
+    <button class="pill-btn" id="btn-torch" type="button" title="举高火把细看周围 (Space)">举高火把</button>
+    <button class="pill-btn" id="btn-creases" type="button" title="打开折痕册 (J)">折痕册 <span id="crease-count">0/7</span></button>
+    <button class="pill-btn" id="btn-clean" type="button" title="收起界面录视频 (H)">纯净画面</button>
+    <button class="pill-btn" id="btn-audio" type="button" title="洞窟音效开关">音效 开</button>
+  </div>
+</header>
+
+<footer class="hud-bottom">
+  <div class="whisper-toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="stat-strip" aria-label="随身状态">
+    <div class="stat-meter">
+      <span class="stat-label">HP</span>
+      <div class="meter-bar"><div class="meter-fill" id="hp-fill" style="width:75%"></div></div>
+      <span class="stat-val" id="hp-val">787/1047</span>
+    </div>
+    <div class="stat-meter">
+      <span class="stat-label">MP</span>
+      <div class="meter-bar mp"><div class="meter-fill mp" id="mp-fill" style="width:100%"></div></div>
+      <span class="stat-val" id="mp-val">146/146</span>
+    </div>
+    <div class="stat-sep"></div>
+    <span class="stat-val" id="def-val">DEF 11</span>
+    <span class="stat-val" id="star-val" style="color:#f5d37e">★ 73</span>
+    <div class="stat-sep"></div>
+    <span class="inv-chip" id="rune-chip" title="紫色圆符文"><span class="inv-dot" style="background:#a673ff"></span>符文 <b id="rune-val">0</b></span>
+    <button class="inv-chip" id="potion-chip" type="button" title="基础生命药水"><span class="inv-dot" style="background:#e2645a"></span>红药 <b id="potion-val">0</b></button>
+    <span class="inv-chip" title="蓝药"><span class="inv-dot" style="background:#5aa9ec"></span>蓝药 <b>0</b></span>
+    <span class="inv-chip" title="回城卷轴"><span class="inv-dot" style="background:#d9c49d"></span>卷轴 <b>0</b></span>
+  </div>
+  <div class="hint-line" id="hint-line">轻点地砖走过去 · WASD / 方向键步进 · 空格「举高火把」 · H 纯净画面录屏</div>
+</footer>
+
+<button class="restore-clean-btn" id="btn-restore-clean" type="button">恢复界面 (H)</button>
+
+<!-- Parchment Folio Overlay -->
+<div class="overlay-mask" id="folio-mask" role="dialog" aria-modal="true" aria-labelledby="folio-title">
+  <article class="folio" id="folio-card">
+    <header class="folio-head">
+      <div>
+        <div class="folio-kicker" id="folio-kicker">FIELD NOTE</div>
+        <h2 class="folio-title" id="folio-title">标题</h2>
+      </div>
+      <button class="folio-close" id="folio-close" type="button" aria-label="关闭">×</button>
+    </header>
+    <div class="folio-body" id="folio-body"></div>
+    <div class="folio-actions" id="folio-actions"></div>
+  </article>
+</div>
+
+<!-- Catalog & Subscribe Drawer (Left) -->
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<aside class="drawer left" id="drawer-catalog" aria-label="目录与订阅">
+  <div class="drawer-head">
+    <h2>陈曦的窗 · 目录与订阅</h2>
+    <button class="dark-btn ghost" id="close-catalog" type="button">收起</button>
+  </div>
+  <div class="drawer-section">
+    <h3>关于这扇窗</h3>
+    <p style="margin:0;color:#d6cbb5;">打开网页就能玩、有光影也有声音的微缩互动小剧场。源码完全开源，不带私人对话与隐私数据。<b>不立日更 KPI</b>——真有让人眼睛一亮的念头，才推下一期。</p>
+  </div>
+  <div class="drawer-section">
+    <h3>已上线期号</h3>
+    <div class="issue-row">
+      <div>
+        <div style="font-weight:600;color:#f6e8c8;">No.01《火把与灰雾》</div>
+        <div style="font-size:12px;color:#b8ae99;">16×11 分层 Canvas · 0 模糊 · Web Audio</div>
+      </div>
+      <span style="font-size:11.5px;color:#e2b866;white-space:nowrap;">当前</span>
+    </div>
+    <div class="issue-row">
+      <div>
+        <div style="color:#a9a08d;">No.02 窗边变天光（构想中）</div>
+        <div style="font-size:12px;color:#7e786b;">从斜光拖到雨夜，纯代码合出雨点声</div>
+      </div>
+      <span style="font-size:11.5px;color:#7e786b;white-space:nowrap;">随缘</span>
+    </div>
+  </div>
+  <div class="drawer-section">
+    <h3>订阅更新</h3>
+    <p style="margin:0;color:#cfc4ae;">RSS 订阅（部署到 GitHub Pages 后复制到阅读器即可）：</p>
+    <div class="rss-row">
+      <input class="rss-input" id="rss-url-input" readonly value="./feed.xml" aria-label="RSS 地址" />
+      <button class="dark-btn" id="btn-copy-rss" type="button">复制</button>
+    </div>
+    <p style="margin:10px 0 0;font-size:12.5px;color:#b9ae98;">在 GitHub 仓库右上角点 <b>Watch → Custom → Releases</b>，也可以收到每一期新发布通知。</p>
+  </div>
+  <div class="drawer-section">
+    <h3>快捷键与开源协议</h3>
+    <p style="margin:0;font-size:12.5px;color:#c9bfa9;">
+      <code style="color:#f5d37e;">WASD/方向键</code> 移动 ·
+      <code style="color:#f5d37e;">Space</code> 举高火把 ·
+      <code style="color:#f5d37e;">J</code> 折痕册 ·
+      <code style="color:#f5d37e;">H</code> 纯净画面（录抖音/B站竖横屏都干净）<br />
+      协议：MIT License © 2026 Chenxi
+    </p>
+  </div>
+  <div style="display:flex;gap:8px;margin-top:auto;">
+    <button class="dark-btn" id="btn-reset" type="button" style="flex:1;">重新走一趟</button>
+  </div>
+</aside>
+
+<!-- Crease Journal Drawer (Right) -->
+<aside class="drawer right" id="drawer-creases" aria-label="折痕册">
+  <div class="drawer-head">
+    <h2>折痕册 <span id="drawer-crease-count" style="font-size:14px;color:#e2b866;">0/7</span></h2>
+    <button class="dark-btn ghost" id="close-creases" type="button">收起</button>
+  </div>
+  <p style="margin:0;font-size:12.5px;color:#bdb29d;line-height:1.6;">
+    每条折痕只记一件真实发生的小反转：「我原本以为 → 结果」。点开已解锁的条目可以重读原文。
+  </p>
+  <div id="crease-list"></div>
+</aside>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+   * 1. Exact 16x11 Dungeon Layout & Story Definitions
+   * ========================================================= */
+  const MAP_ROWS = [
+    '##WWWWWWWWWWWWW#',
+    '##WMMM....WWWWW#',
+    '##WMGM.W.....CW#',
+    '##WMMM.W.WWWWWW#',
+    '##WMM...R.....W#',
+    '##WWMM.W.WWWW.W#',
+    '##WMMMTW.W....W#',
+    '##WMKMBW.W..E.W#',
+    '##WWWWWW.WWWWWW#',
+    '#######WSW######',
+    '#######WWW######',
+  ];
+
+  const COLS = 16;
+  const ROWS = 11;
+  const TILE = 64; // logical pixels per tile on offscreen base map
+  const START_POS = { col: 9, row: 4 };
+  const TRAP_POS = { col: 6, row: 6 };
+  const BRAZIER_POS = { col: 6, row: 7 };
+  const GHOST_POS = { col: 4, row: 2 };
+  const CHEST_POS = { col: 13, row: 2 };
+  const RUNE_POS = { col: 8, row: 4 };
+  const EAST_POS = { col: 12, row: 7 };
+  const SOUTH_POS = { col: 8, row: 9 };
+  const EDGE_POS = { col: 4, row: 7 };
+
+  const WALL_TORCHES = [
+    { col: 7, row: 0 },
+    { col: 11, row: 0 },
+    { col: 3, row: 0 },
+    { col: 12, row: 3 },
+    { col: 10, row: 5 },
+    { col: 7, row: 8 },
+  ];
+
+  const VOID_EYES = [
+    { x: 0.92, y: 2.35, phase: 0.2, period: 4.9, size: 1.0 },
+    { x: 1.15, y: 4.7, phase: 2.1, period: 5.7, size: 0.92 },
+    { x: 0.72, y: 6.45, phase: 3.8, period: 6.3, size: 0.86 },
+  ];
+
+  const CREASE_ORDER = ['rune', 'chest', 'east', 'deadend', 'trap', 'edge', 'ghost'];
+
+  const CREASE_META = {
+    rune: {
+      id: 'rune',
+      pos: RUNE_POS,
+      title: '紫色圆符文',
+      short: '岔口那枚发亮的紫色圆符文',
+      kicker: 'RELIC 01 · RUNE (8, 4)',
+      hint: '就在起步左手边的石砖上',
+      thought: '踩上去会不会回血，或者给什么增益？',
+      result: '符文暗了，法杖标 +1，血蓝和金币一点都没变。不猜它能干什么，只记下它暗了。',
+      icon: '◆',
+    },
+    chest: {
+      id: 'chest',
+      pos: CHEST_POS,
+      title: '青绿宝石老宝箱',
+      short: '东北角尽头的老宝箱与 Linen Robes',
+      kicker: 'RELIC 02 · CHEST (13, 2)',
+      hint: '沿着北面走廊一直往东走到尽头',
+      thought: '点开装备栏看到 DEF 变绿，我以为已经穿上了。',
+      result: '其实点开只是预览，胸甲槽还空着；亲手拖上去换好，上限才真的 1047 → 1059、防御 11 → 17。',
+      icon: '▣',
+    },
+    east: {
+      id: 'east',
+      pos: EAST_POS,
+      title: '东横道旧痕',
+      short: '东横道留下的第一瓶红药',
+      kicker: 'RELIC 03 · EAST CORRIDOR (12, 7)',
+      hint: '往东拐进下层横道，卷轴仍是 0',
+      thought: '遇到残血小怪时手痒想按那个要 26 蓝的技能。',
+      result: '零蓝药忍住没按，等自动打完，真的捡到了第一瓶 Basic Health Potion；至于回城卷轴，到现在还是 0。',
+      icon: '⚗',
+    },
+    deadend: {
+      id: 'deadend',
+      pos: SOUTH_POS,
+      title: '南向空死胡同',
+      short: '走到尽头只有一面横墙',
+      kicker: 'RELIC 04 · DEAD END (8, 9)',
+      hint: '从岔口顺着南面那条窄竖道走到底',
+      thought: '地牢里留着这么一条往南的路，尽头总该藏点什么吧。',
+      result: '走了两趟确认过：尽头只有一面横墙。不是每条走到底的路都必须藏着宝箱。',
+      icon: '▤',
+    },
+    trap: {
+      id: 'trap',
+      pos: TRAP_POS,
+      title: '火盆上方的裂地陷阱',
+      short: '带黑色裂纹的地砖与红圈提醒',
+      kicker: 'RELIC 05 · CRACKED TILE (6, 6)',
+      hint: '西南横道火盆正上方，试着「举高火把」看脚下',
+      thought: 'HP 突然少了 25，我第一反应是踏进灰雾被扣了血。',
+      result: '后来有人用红圈替我指出来，是火盆上方这块带黑裂纹的地砖。别只提防雾，也要把脚下的裂纹看进去。',
+      icon: '◎',
+      isTrap: true,
+    },
+    edge: {
+      id: 'edge',
+      pos: EDGE_POS,
+      title: '西南雾缘脚印',
+      short: '嘴上想退，脚却又近了一步',
+      kicker: 'RELIC 06 · MIST EDGE (4, 7)',
+      hint: '绕过火盆上方的裂地砖，走进左下灰雾里',
+      thought: '我以为最后一下是朝着火盆边的亮处往回退。',
+      result: '低头看脚印才发现，背景右移了一截——其实反而又靠雾近了一步。卷轴还是 0，还在等一只没开过的罐子。',
+      icon: '◌',
+    },
+    ghost: {
+      id: 'ghost',
+      pos: GHOST_POS,
+      title: '灰雾深处的蓝白鬼火',
+      short: '《羊皮图鉴 HANDBOOK》与矿工 Gavin',
+      kicker: 'RELIC 07 · HANDBOOK (4, 2)',
+      hint: '走进西北深处的灰雾，寻找一团淡蓝白的火',
+      thought: '翻怪物图鉴的时候，原本只是在拿攻血防比来比去。',
+      result: '翻到 Ghost Fire 那一页突然被戳了一下——它不是一串数字，可能是谁还没来得及说出口的告别。',
+      icon: '✦',
+    },
+  };
+
+  const BESTIARY = [
+    {
+      id: 'rat',
+      name: 'Mutated Rat',
+      locked: false,
+      icon: '🐀',
+      stats: ['HP 68', 'ATK 6-9', 'DEF 1', 'Medium', 'WEAK: --'],
+      desc: '紫褐毛、大粉耳、红眼长尾的小怪。在东横道第一次遇上时，挨着站它也没扑上来；点它开打，回来终于有了第一瓶红药。',
+      quote: null,
+      attr: null,
+    },
+    {
+      id: 'bat',
+      name: 'Bat',
+      locked: false,
+      icon: '🦇',
+      stats: ['HP 62', 'ATK 4-7', 'DEF 2', 'Fast', 'WEAK: Fire'],
+      desc: '带翅尖耳红嘴的褐色小怪。地下生活让它的眼睛迟钝，但耳朵很尖。那回它只剩 20 血，忍住没放 26 蓝的技能，等自动互砍完才松了口气。',
+      quote: '“It hears the torch hiss before you see its wings.”',
+      attr: '--- Jamie Greenhorn',
+    },
+    {
+      id: 'thief',
+      name: 'Thief',
+      locked: false,
+      icon: ' hooded ',
+      iconText: '👤',
+      stats: ['HP 86', 'ATK 15-19', 'DEF 3', 'Medium', 'WEAK: --'],
+      desc: '棕兜帽、露齿、握着浅色弯刀的胆小盗贼。攻和血都比 Bat 高，但金币和经验反而更少——真不能只按危险程度算回报。',
+      quote: '“A stranger with a pale blade stood beside Bobbi before slipping into the dark...”',
+      attr: '--- A',
+    },
+    {
+      id: 'ghost',
+      name: 'Ghost Fire',
+      locked: false,
+      isGhost: true,
+      stats: ['HP 69', 'ATK 11-14', 'DEF 3', 'Fast', 'WEAK: Star'],
+      desc: '死去冒险者的灵魂经魔法成形的一团蓝白火光。没人知道它是否还保有生前的记忆，唯一该做的，是让它安息。',
+      quote: '"I\'m so sorry, Maryanne..."',
+      attr: '--- Gavin the Miner',
+    },
+    { id: 'u1', name: '??????', locked: true },
+    { id: 'u2', name: '??????', locked: true },
+    { id: 'u3', name: '??????', locked: true },
+  ];
+
+  function tileAt(c, r) {
+    if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return '#';
+    return MAP_ROWS[r][c];
+  }
+
+  function isWalkable(c, r) {
+    const ch = tileAt(c, r);
+    return ch !== '#' && ch !== 'W' && ch !== 'B';
+  }
+
+  function isMistTile(c, r) {
+    const ch = tileAt(c, r);
+    return ch === 'M' || ch === 'G' || ch === 'K';
+  }
+
+  /* =========================================================
+   * 2. State
+   * ========================================================= */
+  const state = {
+    col: START_POS.col,
+    row: START_POS.row,
+    px: START_POS.col + 0.5,
+    py: START_POS.row + 0.5,
+    facing: 'left',
+    path: [],
+    moving: false,
+    stepPhase: 0,
+    hp: 787,
+    hpMax: 1047,
+    mp: 146,
+    def: 11,
+    stars: 73,
+    potions: 0,
+    bluePotions: 0,
+    scrolls: 0,
+    runeCount: 0,
+    inMist: false,
+    wasInMist: false,
+    timeOfDay: 'dusk', // 'dusk' | 'night'
+    torchFocus: false,
+    robesEquipped: false,
+    chestOpened: false,
+    eastClaimed: false,
+    trapDiscovered: false,
+    trapHit: false,
+    gavinRested: false,
+    lightRadius: 7.2,
+    lightTarget: 7.2,
+    shakeTime: 0,
+    shakeMag: 0,
+    discovered: new Set(),
+    activeFolio: null,
+    activeDrawer: null,
+    selectedMonster: 'ghost',
+    cleanMode: false,
+    muted: false,
+    hasMovedOnce: false,
+    hoverTile: null,
+    audioArmed: false,
+    toastTimer: null,
+  };
+
+  /* Visual FX arrays */
+  const floatTexts = [];
+  const particles = [];
+  const embers = [];
+  const mistPuffs = [];
+  const gavinMotes = [];
+
+  /* Deterministic hash */
+  function hash2(a, b) {
+    let n = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b ^ 0xc2b2ae35, 0x27d4eb2f);
+    n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d);
+    return ((n ^ (n >>> 12)) >>> 0) / 4294967296;
+  }
+
+  /* =========================================================
+   * 3. Procedural Web Audio Soundscape
+   * ========================================================= */
+  const audio = {
+    ctx: null,
+    master: null,
+    ambGain: null,
+    ambFilter: null,
+    crackleTimer: 0,
+    init() {
+      if (this.ctx) {
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try {
+        const ctx = new AC();
+        const master = ctx.createGain();
+        master.gain.value = state.muted ? 0 : 0.72;
+        master.connect(ctx.destination);
+
+        // Low cavern noise buffer (2 seconds seamless-ish brownian noise)
+        const bufSize = ctx.sampleRate * 2;
+        const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < bufSize; i++) {
+          const white = Math.random() * 2 - 1;
+          last = (last + 0.03 * white) / 1.03;
+          data[i] = last * 3.0;
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = state.inMist ? 150 : 340;
+        filter.Q.value = 1.2;
+
+        const ambGain = ctx.createGain();
+        ambGain.gain.value = 0.24;
+
+        src.connect(filter);
+        filter.connect(ambGain);
+        ambGain.connect(master);
+        src.start();
+
+        this.ctx = ctx;
+        this.master = master;
+        this.ambGain = ambGain;
+        this.ambFilter = filter;
+        state.audioArmed = true;
+      } catch {
+        // Ignore if browser blocks audio
+      }
+    },
+    setMuted(m) {
+      state.muted = m;
+      if (this.master && this.ctx) {
+        this.master.gain.setTargetAtTime(m ? 0 : 0.72, this.ctx.currentTime, 0.06);
+      }
+    },
+    updateAmbience(inMist, focus) {
+      if (!this.ambFilter || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const targetFreq = inMist ? (focus ? 210 : 145) : (focus ? 430 : 340);
+      this.ambFilter.frequency.setTargetAtTime(targetFreq, now, 0.35);
+      this.ambGain.gain.setTargetAtTime(inMist ? 0.16 : 0.24, now, 0.35);
+    },
+    crackle() {
+      if (!this.ctx || state.muted || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(900 + Math.random() * 1400, now);
+      osc.frequency.exponentialRampToValueAtTime(220, now + 0.025);
+      g.gain.setValueAtTime(0.018, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.03);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(now);
+      osc.stop(now + 0.032);
+    },
+    step(inMist) {
+      if (!this.ctx || state.muted || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      const base = inMist ? 74 : 108;
+      osc.frequency.setValueAtTime(base + Math.random() * 18, now);
+      osc.frequency.exponentialRampToValueAtTime(38, now + 0.065);
+      g.gain.setValueAtTime(inMist ? 0.045 : 0.07, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(now);
+      osc.stop(now + 0.08);
+    },
+    runeChime() {
+      if (!this.ctx || state.muted) return;
+      const now = this.ctx.currentTime;
+      [392, 587.33, 784].forEach((f, idx) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, now + idx * 0.07);
+        g.gain.setValueAtTime(0.0001, now + idx * 0.07);
+        g.gain.linearRampToValueAtTime(0.09, now + idx * 0.07 + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.07 + 0.9);
+        osc.connect(g);
+        g.connect(this.master);
+        osc.start(now + idx * 0.07);
+        osc.stop(now + idx * 0.07 + 0.95);
+      });
+    },
+    chestOpen() {
+      if (!this.ctx || state.muted) return;
+      const now = this.ctx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f, now + idx * 0.06);
+        g.gain.setValueAtTime(0.0001, now + idx * 0.06);
+        g.gain.linearRampToValueAtTime(0.075, now + idx * 0.06 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.06 + 0.55);
+        osc.connect(g);
+        g.connect(this.master);
+        osc.start(now + idx * 0.06);
+        osc.stop(now + idx * 0.06 + 0.58);
+      });
+    },
+    trapCrack() {
+      if (!this.ctx || state.muted) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(145, now);
+      osc.frequency.exponentialRampToValueAtTime(34, now + 0.18);
+      const flt = this.ctx.createBiquadFilter();
+      flt.type = 'lowpass';
+      flt.frequency.value = 320;
+      g.gain.setValueAtTime(0.22, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+      osc.connect(flt);
+      flt.connect(g);
+      g.connect(this.master);
+      osc.start(now);
+      osc.stop(now + 0.24);
+    },
+    gavinChord() {
+      if (!this.ctx || state.muted) return;
+      const now = this.ctx.currentTime;
+      // Warm glassy D major add9 swell
+      [293.66, 440.0, 659.25, 739.99].forEach((f, idx) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(f, now + idx * 0.09);
+        g.gain.setValueAtTime(0.0001, now + idx * 0.09);
+        g.gain.linearRampToValueAtTime(0.075, now + idx * 0.09 + 0.45);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.09 + 3.2);
+        osc.connect(g);
+        g.connect(this.master);
+        osc.start(now + idx * 0.09);
+        osc.stop(now + idx * 0.09 + 3.3);
+      });
+    },
+    potionSip() {
+      if (!this.ctx || state.muted) return;
+      const now = this.ctx.currentTime;
+      [440, 554.37, 659.25].forEach((f, idx) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, now + idx * 0.055);
+        g.gain.setValueAtTime(0.06, now + idx * 0.055);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.055 + 0.35);
+        osc.connect(g);
+        g.connect(this.master);
+        osc.start(now + idx * 0.055);
+        osc.stop(now + idx * 0.055 + 0.38);
+      });
+    },
+  };
+
+  /* =========================================================
+   * 4. Pre-baked Offscreen Layered Canvases (0 blur filters!)
+   * ========================================================= */
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d', { alpha: false });
+
+  // Offscreen static map canvas
+  const baseMapCanvas = document.createElement('canvas');
+  baseMapCanvas.width = COLS * TILE;
+  baseMapCanvas.height = ROWS * TILE;
+  const baseCtx = baseMapCanvas.getContext('2d');
+
+  // Offscreen lighting overlay canvas (half-res scaled cleanly for soft fast 60fps gradients)
+  const lightScale = 0.5;
+  const lightCanvas = document.createElement('canvas');
+  lightCanvas.width = Math.round(COLS * TILE * lightScale);
+  lightCanvas.height = Math.round(ROWS * TILE * lightScale);
+  const lightCtx = lightCanvas.getContext('2d');
+
+  // Pre-baked soft radial mist puff stamps (zero runtime blur!)
+  const mistStamps = [
+    createMistStamp(128, '158,180,204', 0.42),
+    createMistStamp(128, '118,142,168', 0.38),
+    createMistStamp(128, '88,112,138', 0.34),
+  ];
+
+  function createMistStamp(size, rgb, maxAlpha) {
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const gctx = c.getContext('2d');
+    const r = size / 2;
+    const grad = gctx.createRadialGradient(r, r, r * 0.06, r, r, r);
+    grad.addColorStop(0.0, `rgba(${rgb},${maxAlpha})`);
+    grad.addColorStop(0.45, `rgba(${rgb},${(maxAlpha * 0.65).toFixed(3)})`);
+    grad.addColorStop(0.78, `rgba(${rgb},${(maxAlpha * 0.22).toFixed(3)})`);
+    grad.addColorStop(1.0, `rgba(${rgb},0)`);
+    gctx.fillStyle = grad;
+    gctx.fillRect(0, 0, size, size);
+    return c;
+  }
+
+  function bakeStaticMap() {
+    baseCtx.fillStyle = '#080a0f';
+    baseCtx.fillRect(0, 0, baseMapCanvas.width, baseMapCanvas.height);
+
+    // Subtle deep cavern rock framing behind outer wall perimeter
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const ch = tileAt(c, r);
+        const x = c * TILE;
+        const y = r * TILE;
+        if (ch === '#') continue;
+
+        if (ch === 'W') {
+          drawWallTile(baseCtx, c, r, x, y);
+        } else {
+          drawFloorTile(baseCtx, c, r, x, y, ch);
+        }
+      }
+    }
+
+    // Subtle cobwebs in select corners
+    drawCobweb(baseCtx, 10 * TILE + 2, 1 * TILE + 2, 1, 1);
+    drawCobweb(baseCtx, 14 * TILE - 2, 1 * TILE + 2, -1, 1);
+    drawCobweb(baseCtx, 7 * TILE + 2, 8 * TILE + 2, 1, 1);
+  }
+
+  function drawFloorTile(g, c, r, x, y, ch) {
+    const h = hash2(c, r);
+    const isMist = ch === 'M' || ch === 'G' || ch === 'K';
+    const baseHue = isMist ? [33, 39, 50] : [36, 40, 50];
+    const jitter = Math.floor((h - 0.5) * 10);
+    g.fillStyle = `rgb(${baseHue[0] + jitter}, ${baseHue[1] + jitter}, ${baseHue[2] + jitter})`;
+    g.fillRect(x, y, TILE, TILE);
+
+    // Beveled stone slab mortar lines
+    g.strokeStyle = 'rgba(10, 12, 18, 0.72)';
+    g.lineWidth = 2;
+    g.strokeRect(x + 1, y + 1, TILE - 2, TILE - 2);
+
+    // Inner stone top-left highlight & bottom-right shadow
+    g.strokeStyle = isMist ? 'rgba(125, 146, 170, 0.12)' : 'rgba(190, 182, 165, 0.08)';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(x + 3, y + TILE - 4);
+    g.lineTo(x + 3, y + 3);
+    g.lineTo(x + TILE - 4, y + 3);
+    g.stroke();
+
+    // Secondary slab split
+    if (h > 0.35 && ch !== 'T') {
+      g.strokeStyle = 'rgba(12, 15, 22, 0.42)';
+      g.beginPath();
+      const splitY = y + TILE * (0.36 + (h - 0.35) * 0.35);
+      g.moveTo(x + 4, splitY);
+      g.lineTo(x + TILE - 4, splitY + (hash2(c + 5, r) - 0.5) * 4);
+      g.stroke();
+    }
+
+    // Small surface pebbles & texture dots
+    for (let i = 0; i < 4; i++) {
+      const px = x + 8 + hash2(c * 7 + i, r * 3) * (TILE - 16);
+      const py = y + 8 + hash2(c * 3, r * 11 + i) * (TILE - 16);
+      const rad = 1 + hash2(i, c + r) * 1.6;
+      g.fillStyle = i % 2 === 0 ? 'rgba(255,245,220,0.05)' : 'rgba(5,7,12,0.22)';
+      g.beginPath();
+      g.arc(px, py, rad, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    // Subtle north-wall cast shadow on floor
+    if (tileAt(c, r - 1) === 'W') {
+      const sg = g.createLinearGradient(0, y, 0, y + 18);
+      sg.addColorStop(0, 'rgba(4, 6, 10, 0.56)');
+      sg.addColorStop(1, 'rgba(4, 6, 10, 0)');
+      g.fillStyle = sg;
+      g.fillRect(x, y, TILE, 18);
+    }
+
+    // Slight moss corner accent near east corridor & chest
+    if (!isMist && h < 0.22) {
+      g.fillStyle = 'rgba(62, 86, 66, 0.32)';
+      g.beginPath();
+      g.arc(x + 8, y + 8, 6, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    // Subtle hairline fracture on trap tile (6,6) — natural enough to overlook if you only stare at mist!
+    if (ch === 'T') {
+      g.save();
+      g.strokeStyle = '#0c0b0d';
+      g.lineWidth = 2.4;
+      g.beginPath();
+      g.moveTo(x + 12, y + 18);
+      g.lineTo(x + 28, y + 29);
+      g.lineTo(x + 24, y + 40);
+      g.lineTo(x + 41, y + 49);
+      g.moveTo(x + 28, y + 29);
+      g.lineTo(x + 46, y + 20);
+      g.moveTo(x + 28, y + 29);
+      g.lineTo(x + 18, y + 49);
+      g.moveTo(x + 41, y + 49);
+      g.lineTo(x + 52, y + 44);
+      g.stroke();
+      g.strokeStyle = 'rgba(130, 118, 105, 0.24)';
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(x + 13, y + 19);
+      g.lineTo(x + 29, y + 30);
+      g.lineTo(x + 47, y + 21);
+      g.stroke();
+      g.restore();
+    }
+
+    // Footprints clue at (4,7)
+    if (ch === 'K') {
+      g.fillStyle = 'rgba(18, 24, 34, 0.55)';
+      g.beginPath();
+      g.ellipse(x + 22, y + 34, 5, 3, -0.25, 0, Math.PI * 2);
+      g.ellipse(x + 36, y + 26, 5, 3, -0.35, 0, Math.PI * 2);
+      g.ellipse(x + 48, y + 20, 4.2, 2.6, -0.45, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+
+  function drawWallTile(g, c, r, x, y) {
+    const h = hash2(c + 13, r + 29);
+    const southWalkable = tileAt(c, r + 1) !== 'W' && tileAt(c, r + 1) !== '#';
+    const topHeight = southWalkable ? Math.round(TILE * 0.52) : TILE;
+
+    // Top chiseled cap
+    const shade = 20 + Math.floor(h * 8);
+    g.fillStyle = `rgb(${shade}, ${shade + 4}, ${shade + 12})`;
+    g.fillRect(x, y, TILE, topHeight);
+
+    // Subtle stone rim bevel on top
+    g.fillStyle = 'rgba(145, 158, 178, 0.1)';
+    g.fillRect(x, y, TILE, 3);
+    g.strokeStyle = 'rgba(7, 9, 14, 0.8)';
+    g.lineWidth = 1.5;
+    g.strokeRect(x + 0.75, y + 0.75, TILE - 1.5, topHeight - 1.5);
+
+    // 2.5D south-facing masonry brick wall
+    if (southWalkable) {
+      const fy = y + topHeight;
+      const fh = TILE - topHeight;
+      const wg = g.createLinearGradient(0, fy, 0, fy + fh);
+      wg.addColorStop(0, '#3a404f');
+      wg.addColorStop(1, '#1e232e');
+      g.fillStyle = wg;
+      g.fillRect(x, fy, TILE, fh);
+
+      // Brick courses
+      g.strokeStyle = 'rgba(8, 10, 15, 0.72)';
+      g.lineWidth = 1.4;
+      const midY = fy + fh * 0.52;
+      g.beginPath();
+      g.moveTo(x, midY);
+      g.lineTo(x + TILE, midY);
+      g.moveTo(x + 22, fy);
+      g.lineTo(x + 22, midY);
+      g.moveTo(x + 48, fy);
+      g.lineTo(x + 48, midY);
+      g.moveTo(x + 34, midY);
+      g.lineTo(x + 34, fy + fh);
+      g.moveTo(x + 12, midY);
+      g.lineTo(x + 12, fy + fh);
+      g.stroke();
+
+      // Lip highlight between wall top and face
+      g.fillStyle = 'rgba(218, 206, 182, 0.15)';
+      g.fillRect(x, fy, TILE, 2);
+    }
+  }
+
+  function drawCobweb(g, ox, oy, sx, sy) {
+    g.save();
+    g.translate(ox, oy);
+    g.scale(sx, sy);
+    g.strokeStyle = 'rgba(195, 202, 214, 0.18)';
+    g.lineWidth = 1;
+    for (let i = 0; i < 4; i++) {
+      const ang = (i / 3) * (Math.PI / 2);
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.lineTo(Math.cos(ang) * 24, Math.sin(ang) * 24);
+      g.stroke();
+    }
+    [10, 18].forEach((rad) => {
+      g.beginPath();
+      g.arc(0, 0, rad, 0, Math.PI / 2);
+      g.stroke();
+    });
+    g.restore();
+  }
+
+  function seedMistAndEmbers() {
+    mistPuffs.length = 0;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (!isMistTile(c, r)) continue;
+        const count = (c === GHOST_POS.col && r === GHOST_POS.row) ? 2 : 3;
+        for (let i = 0; i < count; i++) {
+          const seed = hash2(c * 17 + i, r * 31 + i);
+          mistPuffs.push({
+            cx: c + 0.15 + hash2(c + i * 3, r * 7) * 0.7,
+            cy: r + 0.18 + hash2(c * 5, r + i * 11) * 0.64,
+            stampIdx: i % mistStamps.length,
+            size: TILE * (1.28 + seed * 0.72),
+            driftAmpX: 7 + seed * 12,
+            driftAmpY: 3 + seed * 6,
+            speed: 0.28 + seed * 0.34,
+            phase: seed * Math.PI * 2,
+          });
+        }
+      }
+    }
+
+    embers.length = 0;
+    const sources = [
+      ...WALL_TORCHES.map((t) => ({ x: t.col + 0.5, y: t.row + 0.62, kind: 'wall' })),
+      { x: BRAZIER_POS.col + 0.5, y: BRAZIER_POS.row + 0.42, kind: 'brazier' },
+    ];
+    for (const s of sources) {
+      const n = s.kind === 'brazier' ? 8 : 3;
+      for (let i = 0; i < n; i++) {
+        embers.push({
+          ox: s.x,
+          oy: s.y,
+          x: s.x + (Math.random() - 0.5) * 0.18,
+          y: s.y - Math.random() * 0.45,
+          vy: 0.18 + Math.random() * 0.24,
+          life: Math.random(),
+          size: s.kind === 'brazier' ? 2.1 : 1.6,
+        });
+      }
+    }
+
+    gavinMotes.length = 0;
+    for (let i = 0; i < 16; i++) {
+      gavinMotes.push({
+        ang: (i / 16) * Math.PI * 2,
+        rad: 0.25 + Math.random() * 0.55,
+        yOff: Math.random() * 1.1,
+        speed: 0.4 + Math.random() * 0.6,
+        size: 1.5 + Math.random() * 2,
+      });
+    }
+  }
+
+  bakeStaticMap();
+  seedMistAndEmbers();
+
+  /* =========================================================
+   * 5. Camera Transform & Responsive Sizing
+   * ========================================================= */
+  const cam = {
+    vw: window.innerWidth,
+    vh: window.innerHeight,
+    dpr: Math.min(window.devicePixelRatio || 1, 2),
+    scale: 1,
+    ox: 0,
+    oy: 0,
+    centerCol: COLS / 2,
+    centerRow: ROWS / 2,
+    isMobile: false,
+  };
+
+  function resize() {
+    cam.vw = window.innerWidth;
+    cam.vh = window.innerHeight;
+    cam.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cam.isMobile = cam.vw <= 720;
+    canvas.width = Math.round(cam.vw * cam.dpr);
+    canvas.height = Math.round(cam.vh * cam.dpr);
+    canvas.style.width = `${cam.vw}px`;
+    canvas.style.height = `${cam.vh}px`;
+    updateCamera(1);
+  }
+
+  function updateCamera(dtLerp) {
+    const mapW = COLS * TILE;
+    const mapH = ROWS * TILE;
+    if (cam.isMobile) {
+      // Larger comfortable tiles on 9:16 portrait mobile with smooth follow
+      const targetScale = Math.max(cam.vw / (8.4 * TILE), 0.64);
+      cam.scale = targetScale;
+      const targetCol = Math.max(3.6, Math.min(COLS - 4.2, state.px));
+      const targetRow = Math.max(4.0, Math.min(ROWS - 3.6, state.py));
+      cam.centerCol += (targetCol - cam.centerCol) * Math.min(1, dtLerp);
+      cam.centerRow += (targetRow - cam.centerRow) * Math.min(1, dtLerp);
+      cam.ox = cam.vw * 0.5 - cam.centerCol * TILE * cam.scale;
+      cam.oy = cam.vh * 0.49 - cam.centerRow * TILE * cam.scale;
+    } else {
+      const availW = cam.vw - 44;
+      const availH = cam.vh - 152;
+      cam.scale = Math.min(availW / mapW, availH / mapH, 1.38);
+      cam.centerCol = COLS / 2;
+      cam.centerRow = ROWS / 2;
+      cam.ox = (cam.vw - mapW * cam.scale) * 0.5;
+      cam.oy = (cam.vh - mapH * cam.scale) * 0.48 + 8;
+    }
+  }
+
+  function screenToTile(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const sx = clientX - rect.left;
+    const sy = clientY - rect.top;
+    const wx = (sx - cam.ox) / cam.scale;
+    const wy = (sy - cam.oy) / cam.scale;
+    const col = Math.floor(wx / TILE);
+    const row = Math.floor(wy / TILE);
+    if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return null;
+    return { col, row };
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+
+  /* =========================================================
+   * 6. BFS Pathfinding (Avoids Known Trap Unless Targeted)
+   * ========================================================= */
+  function findPath(sc, sr, tc, tr) {
+    if (!isWalkable(tc, tr)) return null;
+    if (sc === tc && sr === tr) return [];
+    const avoidTrap = state.trapDiscovered && !(tc === TRAP_POS.col && tr === TRAP_POS.row);
+    const q = [[sc, sr]];
+    const seen = new Set([`${sc},${sr}`]);
+    const parent = new Map();
+    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    while (q.length) {
+      const [c, r] = q.shift();
+      for (const [dc, dr] of dirs) {
+        const nc = c + dc;
+        const nr = r + dr;
+        const k = `${nc},${nr}`;
+        if (seen.has(k) || !isWalkable(nc, nr)) continue;
+        if (avoidTrap && nc === TRAP_POS.col && nr === TRAP_POS.row) continue;
+        seen.add(k);
+        parent.set(k, [c, r]);
+        if (nc === tc && nr === tr) {
+          const out = [[tc, tr]];
+          let cur = [c, r];
+          while (!(cur[0] === sc && cur[1] === sr)) {
+            out.push(cur);
+            cur = parent.get(`${cur[0]},${cur[1]}`);
+          }
+          out.reverse();
+          return out;
+        }
+        q.push([nc, nr]);
+      }
+    }
+    return null;
+  }
+
+  function startWalkTo(tc, tr, opts = {}) {
+    audio.init();
+    // If tapping adjacent trap while torchFocus is active, reveal it safely without stepping!
+    if (
+      state.torchFocus &&
+      !state.trapDiscovered &&
+      tc === TRAP_POS.col &&
+      tr === TRAP_POS.row &&
+      Math.hypot(state.col - tc, state.row - tr) <= 2.6
+    ) {
+      discoverTrapSafe();
+      return true;
+    }
+
+    if (!isWalkable(tc, tr)) {
+      if (tc === BRAZIER_POS.col && tr === BRAZIER_POS.row) {
+        showToast('铁火盆正噼啪烧着。留神看看它正上方那块地砖。');
+      }
+      return false;
+    }
+
+    if (tc === state.col && tr === state.row) {
+      handleTileInteraction(tc, tr, true);
+      return true;
+    }
+
+    const path = findPath(state.col, state.row, tc, tr);
+    if (!path) {
+      showToast('那边是石墙或被挡住了。');
+      return false;
+    }
+
+    hideHint();
+    if (opts.instant) {
+      for (const [nc, nr] of path) {
+        updateFacing(nc - state.col, nr - state.row);
+        state.col = nc;
+        state.row = nr;
+        state.px = nc + 0.5;
+        state.py = nr + 0.5;
+        onEnterTile(nc, nr, nc === tc && nr === tr);
+        if (state.activeFolio) break;
+      }
+      state.path = [];
+      state.moving = false;
+      updateLightTarget();
+      syncHud();
+      return true;
+    }
+
+    state.path = path;
+    state.moving = true;
+    return true;
+  }
+
+  function stepDirection(dc, dr) {
+    audio.init();
+    if (state.activeFolio || state.activeDrawer) return false;
+    const nc = state.col + dc;
+    const nr = state.row + dr;
+    updateFacing(dc, dr);
+    if (!isWalkable(nc, nr)) return false;
+    hideHint();
+    state.path = [[nc, nr]];
+    state.moving = true;
+    return true;
+  }
+
+  function updateFacing(dc, dr) {
+    if (Math.abs(dc) >= Math.abs(dr)) {
+      if (dc > 0) state.facing = 'right';
+      else if (dc < 0) state.facing = 'left';
+    } else {
+      if (dr > 0) state.facing = 'down';
+      else if (dr < 0) state.facing = 'up';
+    }
+  }
+
+  /* =========================================================
+   * 7. Tile Triggers & Story Interactions
+   * ========================================================= */
+  function updateLightTarget() {
+    const inMistNow = isMistTile(state.col, state.row);
+    state.inMist = inMistNow;
+    // Toggle Dusk <-> Night when emerging from mist back onto clear stone!
+    if (state.wasInMist && !inMistNow) {
+      state.timeOfDay = state.timeOfDay === 'dusk' ? 'night' : 'dusk';
+      showToast(state.timeOfDay === 'night' ? '走出灰雾，洞外已经入夜了（At Night）。' : '退回石砖廊道，天色又成了黄昏（Dusk）。');
+    }
+    state.wasInMist = inMistNow;
+    state.lightTarget = inMistNow
+      ? (state.torchFocus ? 3.05 : 2.68)
+      : (state.torchFocus ? 8.15 : 7.2);
+    audio.updateAmbience(inMistNow, state.torchFocus);
+  }
+
+  function onEnterTile(c, r, isFinal) {
+    state.hasMovedOnce = true;
+    spawnDust(c + 0.5, r + 0.78, 3);
+    audio.step(isMistTile(c, r));
+    updateLightTarget();
+
+    // Auto-inspect trap safely when stepping nearby with raised torch
+    if (
+      state.torchFocus &&
+      !state.trapDiscovered &&
+      Math.hypot(c - TRAP_POS.col, r - TRAP_POS.row) <= 2.35 &&
+      !(c === TRAP_POS.col && r === TRAP_POS.row)
+    ) {
+      discoverTrapSafe();
+    }
+
+    // Cracked Trap (6, 6)
+    if (c === TRAP_POS.col && r === TRAP_POS.row) {
+      state.trapDiscovered = true;
+      state.trapHit = true;
+      state.hp = Math.max(1, state.hp - 25);
+      state.shakeTime = 0.28;
+      state.shakeMag = 7;
+      addFloatText(c + 0.5, r + 0.1, '-25', '#ff6e66');
+      spawnBurst(c + 0.5, r + 0.55, '#c94743', 10);
+      audio.trapCrack();
+      const first = unlockCrease('trap');
+      if (first) {
+        state.path = [];
+        state.moving = false;
+        openFolio('trap');
+      } else {
+        showToast('又踩到裂地陷阱了：-25 HP。下次点绕行，它会自动避开。');
+      }
+      syncHud();
+      return;
+    }
+
+    handleTileInteraction(c, r, isFinal);
+    syncHud();
+  }
+
+  function handleTileInteraction(c, r, isFinal) {
+    // Purple Rune (8, 4)
+    if (c === RUNE_POS.col && r === RUNE_POS.row) {
+      if (state.runeCount === 0) {
+        state.runeCount = 1;
+        spawnBurst(c + 0.5, r + 0.5, '#b689ff', 14);
+        addFloatText(c + 0.5, r + 0.1, '符文 +1', '#cfaeff');
+        audio.runeChime();
+        unlockCrease('rune');
+        state.path = [];
+        state.moving = false;
+        openFolio('rune');
+      } else if (isFinal) {
+        openFolio('rune');
+      }
+      return;
+    }
+
+    // Emerald Chest (13, 2)
+    if (c === CHEST_POS.col && r === CHEST_POS.row) {
+      if (!state.chestOpened) {
+        state.chestOpened = true;
+        spawnBurst(c + 0.5, r + 0.4, '#ffd77a', 18);
+        audio.chestOpen();
+        unlockCrease('chest');
+      }
+      if (isFinal) {
+        state.path = [];
+        state.moving = false;
+        openFolio('chest');
+      }
+      return;
+    }
+
+    // East Corridor Potion Relic (12, 7)
+    if (c === EAST_POS.col && r === EAST_POS.row) {
+      if (!state.eastClaimed) {
+        state.eastClaimed = true;
+        state.potions = 1;
+        spawnBurst(c + 0.5, r + 0.45, '#ff8d83', 14);
+        addFloatText(c + 0.5, r + 0.1, '红药 +1', '#ff9b93');
+        audio.chestOpen();
+        unlockCrease('east');
+      }
+      if (isFinal) {
+        state.path = [];
+        state.moving = false;
+        openFolio('east');
+      }
+      return;
+    }
+
+    // South Empty Dead-End (8, 9)
+    if (c === SOUTH_POS.col && r === SOUTH_POS.row) {
+      const first = unlockCrease('deadend');
+      if (first || isFinal) {
+        state.path = [];
+        state.moving = false;
+        openFolio('deadend');
+      }
+      return;
+    }
+
+    // Southwest Mist Edge Footprints (4, 7)
+    if (c === EDGE_POS.col && r === EDGE_POS.row) {
+      const first = unlockCrease('edge');
+      if (first || isFinal) {
+        state.path = [];
+        state.moving = false;
+        openFolio('edge');
+      }
+      return;
+    }
+
+    // Ghost Fire & Bestiary (4, 2)
+    if (c === GHOST_POS.col && r === GHOST_POS.row) {
+      unlockCrease('ghost');
+      if (isFinal) {
+        state.path = [];
+        state.moving = false;
+        state.selectedMonster = 'ghost';
+        openFolio('bestiary');
+      }
+    }
+  }
+
+  function discoverTrapSafe() {
+    if (state.trapDiscovered) return;
+    state.trapDiscovered = true;
+    spawnBurst(TRAP_POS.col + 0.5, TRAP_POS.row + 0.5, '#ff8f7d', 10);
+    audio.runeChime();
+    unlockCrease('trap');
+    showToast('火把照出了火盆上方的裂地陷阱！已画红圈，之后寻路会自动绕开。');
+    syncHud();
+  }
+
+  function unlockCrease(id) {
+    if (state.discovered.has(id)) return false;
+    state.discovered.add(id);
+    syncHud();
+    return true;
+  }
+
+  function equipRobes() {
+    if (state.robesEquipped) return;
+    state.robesEquipped = true;
+    state.hpMax = 1059;
+    state.def = 17;
+    state.stars = 121;
+    spawnBurst(state.px, state.py - 0.1, '#f3cf7a', 16);
+    addFloatText(state.px, state.py - 0.45, 'HP上限 +12 · DEF +6', '#8fe89a');
+    audio.chestOpen();
+    showToast('已穿上 Linen Robes：HP 上限 1047 → 1059，DEF 11 → 17，黄星 73 → 121。');
+    syncHud();
+    if (state.activeFolio === 'chest') renderChestFolio();
+  }
+
+  function drinkPotion() {
+    audio.init();
+    if (state.potions <= 0) {
+      showToast('手里还没有红药。去东横道尽头（东南侧）看看。');
+      return false;
+    }
+    const heal = Math.min(200, state.hpMax - state.hp);
+    state.potions -= 1;
+    state.hp = Math.min(state.hpMax, state.hp + 200);
+    audio.potionSip();
+    addFloatText(state.px, state.py - 0.4, heal > 0 ? `+${heal} HP` : '已满', '#ff9b93');
+    spawnBurst(state.px, state.py - 0.1, '#ff7d73', 14);
+    showToast(heal > 0 ? `喝下了基础生命药水：回复 ${heal} HP。` : '喝下了红药，不过血已经满了。');
+    syncHud();
+    return true;
+  }
+
+  function letGavinRest() {
+    audio.init();
+    if (state.gavinRested) return;
+    state.gavinRested = true;
+    unlockCrease('ghost');
+    audio.gavinChord();
+    for (let i = 0; i < 34; i++) {
+      particles.push({
+        x: GHOST_POS.col + 0.5 + (Math.random() - 0.5) * 0.4,
+        y: GHOST_POS.row + 0.35 + (Math.random() - 0.5) * 0.3,
+        vx: (Math.random() - 0.5) * 0.55,
+        vy: -0.25 - Math.random() * 0.55,
+        life: 1.0,
+        decay: 0.25 + Math.random() * 0.25,
+        color: i % 2 === 0 ? '#a8eeff' : '#ffe49e',
+        size: 2.2 + Math.random() * 2.6,
+      });
+    }
+    showToast('你在雾里停下来，为他举了一会儿灯。');
+    syncHud();
+    if (state.activeFolio === 'bestiary') renderBestiaryFolio();
+  }
+
+  function toggleTorchFocus() {
+    audio.init();
+    state.torchFocus = !state.torchFocus;
+    updateLightTarget();
+    if (state.torchFocus && !state.trapDiscovered && Math.hypot(state.col - TRAP_POS.col, state.row - TRAP_POS.row) <= 2.6) {
+      discoverTrapSafe();
+    } else if (state.torchFocus) {
+      showToast('火把举高了。走过火盆附近时留意脚下地砖的裂纹。');
+    } else {
+      showToast('放低了火把。');
+    }
+    syncHud();
+  }
+
+  function toggleCleanMode(force) {
+    state.cleanMode = typeof force === 'boolean' ? force : !state.cleanMode;
+    document.body.classList.toggle('clean-mode', state.cleanMode);
+    if (state.cleanMode) closeAllOverlays();
+  }
+
+  function resetRun() {
+    state.col = START_POS.col;
+    state.row = START_POS.row;
+    state.px = START_POS.col + 0.5;
+    state.py = START_POS.row + 0.5;
+    state.facing = 'left';
+    state.path = [];
+    state.moving = false;
+    state.hp = 787;
+    state.hpMax = 1047;
+    state.mp = 146;
+    state.def = 11;
+    state.stars = 73;
+    state.potions = 0;
+    state.runeCount = 0;
+    state.inMist = false;
+    state.wasInMist = false;
+    state.timeOfDay = 'dusk';
+    state.torchFocus = false;
+    state.robesEquipped = false;
+    state.chestOpened = false;
+    state.eastClaimed = false;
+    state.trapDiscovered = false;
+    state.trapHit = false;
+    state.gavinRested = false;
+    state.lightRadius = 7.2;
+    state.lightTarget = 7.2;
+    state.discovered.clear();
+    state.hasMovedOnce = false;
+    floatTexts.length = 0;
+    particles.length = 0;
+    document.getElementById('hint-line').classList.remove('fade');
+    closeAllOverlays();
+    audio.updateAmbience(false, false);
+    showToast('火把重新点亮了，从石砖岔口再走一趟。');
+    syncHud();
+  }
+
+  /* =========================================================
+   * 8. Visual FX Helpers
+   * ========================================================= */
+  function addFloatText(wx, wy, text, color) {
+    floatTexts.push({ x: wx, y: wy, text, color, life: 1.0, vy: 0.65 });
+  }
+
+  function spawnDust(wx, wy, count) {
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x: wx + (Math.random() - 0.5) * 0.25,
+        y: wy + (Math.random() - 0.5) * 0.12,
+        vx: (Math.random() - 0.5) * 0.35,
+        vy: -0.15 - Math.random() * 0.2,
+        life: 0.65,
+        decay: 1.1,
+        color: '#a9a295',
+        size: 2.2,
+      });
+    }
+  }
+
+  function spawnBurst(wx, wy, color, count) {
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + Math.random() * 0.3;
+      const spd = 0.45 + Math.random() * 0.75;
+      particles.push({
+        x: wx,
+        y: wy,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 0.2,
+        life: 0.9,
+        decay: 0.9 + Math.random() * 0.5,
+        color,
+        size: 2.2 + Math.random() * 1.8,
+      });
+    }
+  }
+
+  /* =========================================================
+   * 9. Main Render Loop (Layered Canvas 2D — 60fps, 0 blur!)
+   * ========================================================= */
+  let lastTs = performance.now();
+
+  function update(dt) {
+    // Smooth walking along BFS path
+    if (state.moving && state.path.length > 0) {
+      const [tc, tr] = state.path[0];
+      const tx = tc + 0.5;
+      const ty = tr + 0.5;
+      const dx = tx - state.px;
+      const dy = ty - state.py;
+      const dist = Math.hypot(dx, dy);
+      const speed = 5.4; // tiles/sec
+      updateFacing(dx, dy);
+      state.stepPhase += dt * 13;
+      if (dist <= speed * dt) {
+        state.px = tx;
+        state.py = ty;
+        state.col = tc;
+        state.row = tr;
+        state.path.shift();
+        const isFinal = state.path.length === 0;
+        if (isFinal) state.moving = false;
+        onEnterTile(tc, tr, isFinal);
+      } else {
+        state.px += (dx / dist) * speed * dt;
+        state.py += (dy / dist) * speed * dt;
+      }
+    } else {
+      state.stepPhase = 0;
+    }
+
+    // Smooth light radius transition (dramatic contraction inside mist!)
+    state.lightRadius += (state.lightTarget - state.lightRadius) * Math.min(1, dt * 4.5);
+
+    // Camera micro-shake on trap hit
+    if (state.shakeTime > 0) {
+      state.shakeTime = Math.max(0, state.shakeTime - dt);
+    }
+
+    // Embers rising
+    for (const e of embers) {
+      e.y -= e.vy * dt;
+      e.x += Math.sin(lastTs * 0.004 + e.life * 8) * 0.0025;
+      e.life += dt * 0.72;
+      if (e.life >= 1) {
+        e.life = 0;
+        e.x = e.ox + (Math.random() - 0.5) * 0.16;
+        e.y = e.oy;
+      }
+    }
+
+    // Occasional torch crackle
+    audio.crackleTimer -= dt;
+    if (audio.crackleTimer <= 0) {
+      audio.crackleTimer = 0.5 + Math.random() * 1.4;
+      if (Math.random() < 0.65) audio.crackle();
+    }
+
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= p.decay * dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    // Floating combat / discovery numbers
+    for (let i = floatTexts.length - 1; i >= 0; i--) {
+      const ft = floatTexts[i];
+      ft.y -= ft.vy * dt;
+      ft.life -= dt * 0.72;
+      if (ft.life <= 0) floatTexts.splice(i, 1);
+    }
+
+    updateCamera(dt * 6.5);
+  }
+
+  function render(nowSec) {
+    ctx.save();
+    ctx.setTransform(cam.dpr, 0, 0, cam.dpr, 0, 0);
+
+    // Background deep void fill
+    ctx.fillStyle = '#080a0f';
+    ctx.fillRect(0, 0, cam.vw, cam.vh);
+
+    // Camera shake offset
+    let sx = 0;
+    let sy = 0;
+    if (state.shakeTime > 0) {
+      const mag = state.shakeMag * (state.shakeTime / 0.28);
+      sx = (Math.random() - 0.5) * mag * 2;
+      sy = (Math.random() - 0.5) * mag * 2;
+    }
+
+    ctx.translate(cam.ox + sx, cam.oy + sy);
+    ctx.scale(cam.scale, cam.scale);
+
+    // Layer 1: Pre-rendered static dungeon map
+    ctx.drawImage(baseMapCanvas, 0, 0);
+
+    // Layer 2: West void swirling dark rings & crimson blinking eyes
+    drawWestVoid(ctx, nowSec);
+
+    // Layer 3: Hover tile highlight (desktop pointer feedback)
+    if (state.hoverTile && isWalkable(state.hoverTile.col, state.hoverTile.row) && !state.cleanMode) {
+      ctx.strokeStyle = state.torchFocus ? 'rgba(245, 198, 98, 0.55)' : 'rgba(226, 184, 102, 0.34)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(state.hoverTile.col * TILE + 4, state.hoverTile.row * TILE + 4, TILE - 8, TILE - 8);
+    }
+
+    // Layer 4: Static/animated floor props & landmarks
+    drawRune(ctx, nowSec);
+    drawTrapOverlay(ctx, nowSec);
+    drawChest(ctx, nowSec);
+    drawEastRelic(ctx, nowSec);
+    drawSouthHint(ctx, nowSec);
+    drawBrazier(ctx, nowSec);
+    drawWallTorches(ctx, nowSec);
+
+    // Layer 5: Faint silhouettes glimpsed near mist
+    drawMistSilhouettes(ctx, nowSec);
+
+    // Layer 6: Ghost Fire & Explorer sprite (depth sorted loosely by y)
+    drawGhostFire(ctx, nowSec);
+    drawExplorer(ctx, nowSec);
+
+    // Layer 7: Drifting layered grey-blue mist billows (pre-baked radial stamps)
+    drawMistPuffs(ctx, nowSec);
+
+    // Layer 8: Dynamic lighting darkness mask (carved with radial gradients!)
+    drawLightingOverlay(nowSec);
+
+    // Layer 9: Additive emissives drawn *over* darkness so eyes/fire/ghost/chalk shine crisply!
+    drawVoidEyesOnTop(ctx, nowSec);
+    drawEmbersAndParticles(ctx);
+    drawRedChalkOnTop(ctx, nowSec);
+    drawFloatingLabels(ctx, nowSec);
+
+    ctx.restore();
+  }
+
+  function drawWestVoid(g, t) {
+    // Swirling dark vortex arcs outside west walls
+    g.save();
+    const vx = 0.95 * TILE;
+    const vy = 4.5 * TILE;
+    for (let i = 0; i < 3; i++) {
+      const r = (0.72 + i * 0.48) * TILE;
+      g.strokeStyle = i % 2 === 0 ? 'rgba(52, 46, 74, 0.34)' : 'rgba(34, 48, 72, 0.28)';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(vx, vy, r, t * (0.18 + i * 0.06) + i, t * (0.18 + i * 0.06) + i + Math.PI * 1.3);
+      g.stroke();
+    }
+    g.restore();
+  }
+
+  function drawVoidEyesOnTop(g, t) {
+    g.save();
+    for (const eye of VOID_EYES) {
+      const cycle = ((t + eye.phase) % eye.period) / eye.period;
+      // Sharp blink briefly around 0.92..0.97
+      const open = cycle > 0.92 && cycle < 0.97 ? 0.14 : 1.0;
+      const ex = eye.x * TILE + Math.sin(t * 0.4 + eye.phase) * 3;
+      const ey = eye.y * TILE + Math.cos(t * 0.33 + eye.phase) * 2;
+      const gap = 8.5 * eye.size;
+      const glow = 0.55 + Math.sin(t * 1.4 + eye.phase) * 0.2;
+
+      // Faint soft crimson aura
+      const ag = g.createRadialGradient(ex, ey, 2, ex, ey, 22 * eye.size);
+      ag.addColorStop(0, `rgba(255, 69, 58, ${0.28 * open * glow})`);
+      ag.addColorStop(1, 'rgba(255, 69, 58, 0)');
+      g.fillStyle = ag;
+      g.beginPath();
+      g.arc(ex, ey, 22 * eye.size, 0, Math.PI * 2);
+      g.fill();
+
+      // Pair of glowing pupils
+      [-gap, gap].forEach((dx) => {
+        g.fillStyle = `rgba(255, 76, 66, ${0.9 * glow})`;
+        g.beginPath();
+        g.ellipse(ex + dx, ey, 3.3 * eye.size, Math.max(0.7, 2.3 * eye.size * open), 0, 0, Math.PI * 2);
+        g.fill();
+        if (open > 0.4) {
+          g.fillStyle = 'rgba(255, 220, 210, 0.92)';
+          g.beginPath();
+          g.arc(ex + dx, ey, 1.05 * eye.size, 0, Math.PI * 2);
+          g.fill();
+        }
+      });
+    }
+    g.restore();
+  }
+
+  function drawRune(g, t) {
+    const cx = (RUNE_POS.col + 0.5) * TILE;
+    const cy = (RUNE_POS.row + 0.5) * TILE;
+    const active = state.runeCount === 0;
+    const pulse = 0.65 + Math.sin(t * 2.8) * 0.25;
+    g.save();
+    g.translate(cx, cy);
+    g.strokeStyle = active ? `rgba(176, 128, 255, ${0.85 * pulse})` : 'rgba(116, 108, 132, 0.42)';
+    g.lineWidth = 2.4;
+    g.beginPath();
+    g.arc(0, 0, 20, 0, Math.PI * 2);
+    g.stroke();
+
+    // Inner rune diamond & staff notch
+    g.beginPath();
+    g.moveTo(0, -13);
+    g.lineTo(11, 0);
+    g.lineTo(0, 13);
+    g.lineTo(-11, 0);
+    g.closePath();
+    g.stroke();
+
+    g.fillStyle = active ? `rgba(198, 158, 255, ${0.35 * pulse})` : 'rgba(72, 66, 84, 0.2)';
+    g.fill();
+    g.restore();
+  }
+
+  function drawTrapOverlay(g, t) {
+    if (!state.trapDiscovered && state.torchFocus) {
+      const dist = Math.hypot(state.px - (TRAP_POS.col + 0.5), state.py - (TRAP_POS.row + 0.5));
+      if (dist < 3.2) {
+        const cx = (TRAP_POS.col + 0.5) * TILE;
+        const cy = (TRAP_POS.row + 0.5) * TILE;
+        g.strokeStyle = `rgba(245, 198, 98, ${0.3 + Math.sin(t * 5) * 0.15})`;
+        g.lineWidth = 2;
+        g.strokeRect(cx - 24, cy - 24, 48, 48);
+      }
+    }
+  }
+
+  function drawRedChalkOnTop(g, t) {
+    if (!state.trapDiscovered) return;
+    const cx = (TRAP_POS.col + 0.5) * TILE;
+    const cy = (TRAP_POS.row + 0.5) * TILE;
+    const pulse = 0.8 + Math.sin(t * 2.2) * 0.12;
+    g.save();
+    g.translate(cx, cy);
+    // Double imperfect hand-drawn red chalk circle
+    g.strokeStyle = `rgba(218, 76, 70, ${0.88 * pulse})`;
+    g.lineWidth = 3;
+    g.beginPath();
+    g.ellipse(0, 0, 26, 23, -0.08, 0.1, Math.PI * 2.04);
+    g.stroke();
+    g.strokeStyle = `rgba(255, 132, 120, ${0.52 * pulse})`;
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.ellipse(1.5, -1, 28, 25, 0.09, 0.4, Math.PI * 2.2);
+    g.stroke();
+    g.restore();
+  }
+
+  function drawChest(g, t) {
+    const cx = (CHEST_POS.col + 0.5) * TILE;
+    const cy = (CHEST_POS.row + 0.56) * TILE;
+    g.save();
+    g.translate(cx, cy);
+
+    // Ground shadow
+    g.fillStyle = 'rgba(0, 0, 0, 0.45)';
+    g.beginPath();
+    g.ellipse(0, 12, 22, 8, 0, 0, Math.PI * 2);
+    g.fill();
+
+    // Base box
+    g.fillStyle = '#3b4a4a';
+    g.fillRect(-19, -8, 38, 21);
+    g.strokeStyle = '#c49b52';
+    g.lineWidth = 2.5;
+    g.strokeRect(-19, -8, 38, 21);
+
+    if (!state.chestOpened) {
+      // Closed emerald-inlaid lid
+      const lg = g.createLinearGradient(0, -20, 0, -6);
+      lg.addColorStop(0, '#44b39c');
+      lg.addColorStop(1, '#266b60');
+      g.fillStyle = lg;
+      g.fillRect(-20, -18, 40, 12);
+      g.strokeStyle = '#dfc071';
+      g.strokeRect(-20, -18, 40, 12);
+      // Lock clasp
+      g.fillStyle = '#f2ce72';
+      g.fillRect(-4, -10, 8, 9);
+
+      // Gentle glint
+      const glint = 0.4 + Math.sin(t * 3.1) * 0.4;
+      g.fillStyle = `rgba(176, 255, 226, ${glint})`;
+      g.beginPath();
+      g.arc(10, -13, 3.2, 0, Math.PI * 2);
+      g.fill();
+    } else {
+      // Open lid tilted back + warm glow inside
+      g.fillStyle = '#204d46';
+      g.fillRect(-20, -24, 40, 10);
+      g.strokeStyle = '#c49b52';
+      g.strokeRect(-20, -24, 40, 10);
+      g.fillStyle = state.robesEquipped ? '#1d2226' : 'rgba(245, 200, 106, 0.72)';
+      g.fillRect(-16, -12, 32, 8);
+    }
+    g.restore();
+  }
+
+  function drawEastRelic(g, t) {
+    if (state.eastClaimed) {
+      // Quiet empty ring where the potion rested
+      g.save();
+      g.strokeStyle = 'rgba(200, 180, 145, 0.25)';
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.arc((EAST_POS.col + 0.5) * TILE, (EAST_POS.row + 0.55) * TILE, 10, 0, Math.PI * 2);
+      g.stroke();
+      g.restore();
+      return;
+    }
+    const cx = (EAST_POS.col + 0.5) * TILE;
+    const cy = (EAST_POS.row + 0.52) * TILE + Math.sin(t * 2.5) * 2.5;
+    g.save();
+    g.translate(cx, cy);
+    // Soft ruby aura
+    const ag = g.createRadialGradient(0, 0, 2, 0, 0, 22);
+    ag.addColorStop(0, 'rgba(240, 96, 86, 0.42)');
+    ag.addColorStop(1, 'rgba(240, 96, 86, 0)');
+    g.fillStyle = ag;
+    g.beginPath();
+    g.arc(0, 0, 22, 0, Math.PI * 2);
+    g.fill();
+    // Potion bottle
+    g.fillStyle = '#d94842';
+    g.beginPath();
+    g.arc(0, 4, 10, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = '#efe6d2';
+    g.lineWidth = 1.6;
+    g.stroke();
+    g.fillStyle = '#9e7448';
+    g.fillRect(-3.5, -10, 7, 5);
+    // Glass highlight
+    g.fillStyle = 'rgba(255, 220, 215, 0.72)';
+    g.beginPath();
+    g.ellipse(-3.5, 1.5, 2.2, 4, 0.35, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+  }
+
+  function drawSouthHint(g, t) {
+    // Faint dusty floor mark showing the sealed south wall dead-end
+    const cx = (SOUTH_POS.col + 0.5) * TILE;
+    const cy = (SOUTH_POS.row + 0.65) * TILE;
+    g.save();
+    g.strokeStyle = state.discovered.has('deadend')
+      ? 'rgba(218, 198, 160, 0.28)'
+      : `rgba(218, 198, 160, ${0.14 + Math.sin(t * 1.8) * 0.06})`;
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.moveTo(cx - 12, cy);
+    g.lineTo(cx + 12, cy);
+    g.stroke();
+    g.restore();
+  }
+
+  function drawBrazier(g, t) {
+    const cx = (BRAZIER_POS.col + 0.5) * TILE;
+    const cy = (BRAZIER_POS.row + 0.56) * TILE;
+    const fl = 0.85 + Math.sin(t * 9.5) * 0.1 + Math.sin(t * 16.2) * 0.05;
+    g.save();
+    g.translate(cx, cy);
+
+    // Shadow
+    g.fillStyle = 'rgba(0, 0, 0, 0.52)';
+    g.beginPath();
+    g.ellipse(0, 14, 22, 8, 0, 0, Math.PI * 2);
+    g.fill();
+
+    // Iron tripod & bowl
+    g.strokeStyle = '#333640';
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(-12, 0);
+    g.lineTo(-16, 15);
+    g.moveTo(12, 0);
+    g.lineTo(16, 15);
+    g.stroke();
+
+    g.fillStyle = '#252932';
+    g.beginPath();
+    g.ellipse(0, -1, 18, 9, 0, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = '#575c6a';
+    g.lineWidth = 2;
+    g.stroke();
+
+    // Layered flame tongues
+    drawFlame(g, 0, -4, 15 * fl, 24 * fl, t);
+    g.restore();
+  }
+
+  function drawWallTorches(g, t) {
+    for (let i = 0; i < WALL_TORCHES.length; i++) {
+      const wt = WALL_TORCHES[i];
+      const cx = (wt.col + 0.5) * TILE;
+      const cy = (wt.row + 0.68) * TILE;
+      const fl = 0.86 + Math.sin(t * 10 + i * 2.1) * 0.12;
+      g.save();
+      g.translate(cx, cy);
+      // Warm wall-bounce glow right behind flame
+      const wg = g.createRadialGradient(0, -6, 2, 0, -6, 36 * fl);
+      wg.addColorStop(0, 'rgba(255, 192, 92, 0.34)');
+      wg.addColorStop(1, 'rgba(255, 148, 52, 0)');
+      g.fillStyle = wg;
+      g.beginPath();
+      g.arc(0, -6, 36 * fl, 0, Math.PI * 2);
+      g.fill();
+      // Bracket
+      g.fillStyle = '#4f3a27';
+      g.fillRect(-3, 0, 6, 12);
+      g.fillStyle = '#2b2e37';
+      g.fillRect(-5, -2, 10, 4);
+      drawFlame(g, 0, -2, 8 * fl, 14 * fl, t + i * 1.3);
+      g.restore();
+    }
+  }
+
+  function drawFlame(g, x, y, w, h, t) {
+    const sway = Math.sin(t * 11.4) * (w * 0.12);
+    g.fillStyle = 'rgba(201, 107, 40, 0.92)';
+    g.beginPath();
+    g.moveTo(x - w * 0.55, y);
+    g.quadraticCurveTo(x - w * 0.7, y - h * 0.5, x + sway, y - h);
+    g.quadraticCurveTo(x + w * 0.7, y - h * 0.5, x + w * 0.55, y);
+    g.closePath();
+    g.fill();
+
+    g.fillStyle = 'rgba(245, 176, 76, 0.96)';
+    g.beginPath();
+    g.moveTo(x - w * 0.34, y);
+    g.quadraticCurveTo(x - w * 0.4, y - h * 0.4, x + sway * 0.7, y - h * 0.76);
+    g.quadraticCurveTo(x + w * 0.4, y - h * 0.4, x + w * 0.34, y);
+    g.closePath();
+    g.fill();
+
+    g.fillStyle = '#fff5ce';
+    g.beginPath();
+    g.arc(x + sway * 0.25, y - h * 0.24, w * 0.22, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  function drawMistSilhouettes(g, t) {
+    // Faint winged bat outline drifting above northern mist
+    const nearNorth = Math.hypot(state.px - 4.7, state.py - 3.3) < 4.5;
+    const batA = nearNorth ? 0.28 : 0.12;
+    g.save();
+    g.translate(4.9 * TILE, 2.7 * TILE + Math.sin(t * 2.1) * 4);
+    g.fillStyle = `rgba(38, 28, 30, ${batA})`;
+    const flap = Math.sin(t * 5.2) * 5;
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(-16, -6 + flap);
+    g.lineTo(-10, 6);
+    g.lineTo(0, 3);
+    g.lineTo(10, 6);
+    g.lineTo(16, -6 + flap);
+    g.closePath();
+    g.fill();
+    // Tiny beak hint
+    g.fillStyle = `rgba(195, 76, 72, ${batA * 1.4})`;
+    g.fillRect(-1.5, 2, 3, 2.5);
+    g.restore();
+
+    // Faint hooded figure peeking behind south mist wall
+    g.save();
+    g.translate(3.55 * TILE, 6.25 * TILE);
+    g.fillStyle = 'rgba(26, 28, 38, 0.3)';
+    g.beginPath();
+    g.arc(0, -10, 8, Math.PI, 0);
+    g.lineTo(11, 14);
+    g.lineTo(-11, 14);
+    g.closePath();
+    g.fill();
+    g.restore();
+  }
+
+  function drawGhostFire(g, t) {
+    const nearExplorer = Math.hypot(state.px - (GHOST_POS.col + 0.5), state.py - (GHOST_POS.row + 0.5)) < 0.85;
+    const shiftX = nearExplorer ? -24 : 0;
+    const shiftY = nearExplorer ? -22 : 0;
+    const cx = (GHOST_POS.col + 0.5) * TILE + shiftX + Math.sin(t * 1.4) * 3;
+    const cy = (GHOST_POS.row + 0.44) * TILE + shiftY + Math.sin(t * 2.3) * 5;
+    g.save();
+    g.translate(cx, cy);
+
+    // Extra warm golden halo if Gavin has been given lantern silence
+    if (state.gavinRested) {
+      const wg = g.createRadialGradient(0, 0, 4, 0, 0, 44);
+      wg.addColorStop(0, 'rgba(255, 232, 168, 0.42)');
+      wg.addColorStop(0.5, 'rgba(130, 222, 255, 0.25)');
+      wg.addColorStop(1, 'rgba(130, 222, 255, 0)');
+      g.fillStyle = wg;
+      g.beginPath();
+      g.arc(0, 0, 44, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    // Blue-white spectral flame body
+    const fl = 0.92 + Math.sin(t * 4.5) * 0.08;
+    const grad = g.createRadialGradient(0, 4, 2, 0, 0, 24 * fl);
+    grad.addColorStop(0, 'rgba(225, 250, 255, 0.96)');
+    grad.addColorStop(0.38, 'rgba(111, 208, 255, 0.72)');
+    grad.addColorStop(1, 'rgba(65, 145, 210, 0)');
+    g.fillStyle = grad;
+    g.beginPath();
+    g.arc(0, 0, 24 * fl, 0, Math.PI * 2);
+    g.fill();
+
+    // Crisp flame teardrop
+    g.fillStyle = '#d9f7ff';
+    g.beginPath();
+    g.moveTo(-10, 3);
+    g.quadraticCurveTo(-13, -12, Math.sin(t * 5) * 3, -23 * fl);
+    g.quadraticCurveTo(13, -12, 10, 3);
+    g.quadraticCurveTo(0, 13, -10, 3);
+    g.closePath();
+    g.fill();
+
+    // Orbiting motes
+    for (const m of gavinMotes) {
+      if (!state.gavinRested && m.size > 2.5) continue;
+      const a = m.ang + t * m.speed;
+      const mx = Math.cos(a) * m.rad * 32;
+      const my = Math.sin(a) * m.rad * 14 - Math.sin(t * 0.8 + m.yOff * 6) * 8;
+      g.fillStyle = state.gavinRested ? 'rgba(255, 232, 166, 0.75)' : 'rgba(155, 232, 255, 0.6)';
+      g.beginPath();
+      g.arc(mx, my, m.size, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.restore();
+  }
+
+  function drawExplorer(g, t) {
+    const cx = state.px * TILE;
+    const bob = state.moving ? Math.abs(Math.sin(state.stepPhase)) * 4 : Math.sin(t * 2.2) * 0.8;
+    const cy = state.py * TILE - bob;
+
+    g.save();
+    g.translate(cx, cy);
+
+    // Optional warm inspection ring when torchFocus is active
+    if (state.torchFocus) {
+      const rp = 0.32 + Math.sin(t * 4) * 0.12;
+      g.strokeStyle = `rgba(245, 200, 108, ${rp})`;
+      g.lineWidth = 2;
+      g.beginPath();
+      g.ellipse(0, 12, 28, 16, 0, 0, Math.PI * 2);
+      g.stroke();
+    }
+
+    // Soft elliptical shadow
+    g.fillStyle = 'rgba(0, 0, 0, 0.5)';
+    g.beginPath();
+    g.ellipse(0, 16 + bob * 0.6, 15, 6.5, 0, 0, Math.PI * 2);
+    g.fill();
+
+    // Pale curved blade peeking diagonally behind back (visible when facing north/left/right)
+    if (state.facing !== 'down') {
+      g.save();
+      g.rotate(state.facing === 'right' ? -0.58 : 0.58);
+      g.fillStyle = '#dde3ea';
+      g.beginPath();
+      g.moveTo(4, -2);
+      g.quadraticCurveTo(16, -10, 18, -22);
+      g.quadraticCurveTo(12, -11, 1, -4);
+      g.closePath();
+      g.fill();
+      g.fillStyle = '#6c4d2e';
+      g.fillRect(0, -4, 6, 4);
+      g.restore();
+    }
+
+    // Boots
+    const legSwing = state.moving ? Math.sin(state.stepPhase) * 4 : 0;
+    g.fillStyle = '#332419';
+    g.fillRect(-8, 10 + legSwing * 0.35, 6, 7);
+    g.fillRect(2, 10 - legSwing * 0.35, 6, 7);
+
+    // Tunic / Linen Robes
+    if (state.robesEquipped) {
+      // Khaki-brown belted Linen Robes!
+      g.fillStyle = '#b7996c';
+      g.beginPath();
+      g.roundRect(-12, -6, 24, 20, 5);
+      g.fill();
+      g.strokeStyle = '#755834';
+      g.lineWidth = 1.6;
+      g.stroke();
+      // Leather belt + brass buckle
+      g.fillStyle = '#4e3522';
+      g.fillRect(-12, 4, 24, 4.5);
+      g.fillStyle = '#e5be64';
+      g.fillRect(-3.5, 3.5, 7, 5.5);
+    } else {
+      // Starter slate-cream shirt
+      g.fillStyle = '#6f7987';
+      g.beginPath();
+      g.roundRect(-11, -5, 22, 18, 4);
+      g.fill();
+      g.strokeStyle = '#38404d';
+      g.lineWidth = 1.5;
+      g.stroke();
+    }
+
+    // Head
+    g.fillStyle = '#f2d3b1';
+    g.beginPath();
+    g.arc(0, -14, 10.5, 0, Math.PI * 2);
+    g.fill();
+
+    // Eyes facing direction
+    if (state.facing !== 'up') {
+      const ex = state.facing === 'left' ? -3 : state.facing === 'right' ? 3 : 0;
+      g.fillStyle = '#241a13';
+      g.fillRect(ex - 4, -14, 2.2, 3);
+      g.fillRect(ex + 2, -14, 2.2, 3);
+    }
+
+    // Golden helmet (from Trip milestones!)
+    g.fillStyle = '#dfa93d';
+    g.beginPath();
+    g.arc(0, -17, 11.8, Math.PI * 0.92, Math.PI * 2.08);
+    g.lineTo(13, -15);
+    g.lineTo(-13, -15);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = '#8b5e18';
+    g.lineWidth = 1.6;
+    g.stroke();
+    // Crisp helmet sheen
+    g.fillStyle = 'rgba(255, 246, 200, 0.72)';
+    g.beginPath();
+    g.ellipse(-4, -22, 4.2, 2.1, -0.35, 0, Math.PI * 2);
+    g.fill();
+
+    // Held Torch (lifted higher when torchFocus active)
+    const tx = state.facing === 'left' ? -15 : 15;
+    const ty = state.torchFocus ? -22 : -11;
+    g.fillStyle = '#6c492a';
+    g.fillRect(tx - 2.2, ty, 4.4, 16);
+    g.fillStyle = '#2b241d';
+    g.fillRect(tx - 3.6, ty - 2, 7.2, 4);
+    const fl = state.torchFocus ? 1.18 : 0.95;
+    drawFlame(g, tx, ty - 2, 8.5 * fl, 15 * fl, t * 1.15);
+
+    g.restore();
+  }
+
+  function drawMistPuffs(g, t) {
+    for (const p of mistPuffs) {
+      const mx = p.cx * TILE + Math.sin(t * p.speed + p.phase) * p.driftAmpX;
+      const my = p.cy * TILE + Math.cos(t * p.speed * 0.75 + p.phase) * p.driftAmpY;
+      // Gently part mist right around the explorer's feet so silhouette stays crystal clear
+      const d = Math.hypot(mx - state.px * TILE, my - state.py * TILE);
+      const alpha = d < 0.95 * TILE ? 0.32 : (state.gavinRested && Math.hypot(mx - (GHOST_POS.col + 0.5) * TILE, my - (GHOST_POS.row + 0.5) * TILE) < 1.8 * TILE ? 0.48 : 0.85);
+      g.globalAlpha = alpha;
+      g.drawImage(mistStamps[p.stampIdx], mx - p.size / 2, my - p.size / 2, p.size, p.size);
+    }
+    g.globalAlpha = 1;
+  }
+
+  function drawLightingOverlay(t) {
+    const lw = lightCanvas.width;
+    const lh = lightCanvas.height;
+    lightCtx.save();
+    lightCtx.globalCompositeOperation = 'source-over';
+    lightCtx.clearRect(0, 0, lw, lh);
+
+    // Dusk (warm dark umber) vs At Night (cool deep slate)
+    const darknessAlpha = state.inMist ? 0.88 : 0.76;
+    lightCtx.fillStyle = state.timeOfDay === 'night'
+      ? `rgba(6, 9, 18, ${darknessAlpha})`
+      : `rgba(18, 14, 15, ${darknessAlpha * 0.95})`;
+    lightCtx.fillRect(0, 0, lw, lh);
+
+    // Cut out light pools
+    lightCtx.globalCompositeOperation = 'destination-out';
+
+    // Explorer torch cutout (flickering softly)
+    const tx = (state.px + (state.facing === 'left' ? -0.18 : 0.18)) * TILE * lightScale;
+    const ty = (state.py - (state.torchFocus ? 0.25 : 0.1)) * TILE * lightScale;
+    const flicker = 1 + Math.sin(t * 9.2) * 0.025 + Math.sin(t * 17.5) * 0.015;
+    const rad = state.lightRadius * TILE * lightScale * flicker;
+    const tg = lightCtx.createRadialGradient(tx, ty, rad * 0.08, tx, ty, rad);
+    tg.addColorStop(0.0, 'rgba(0,0,0,1)');
+    tg.addColorStop(0.45, 'rgba(0,0,0,0.92)');
+    tg.addColorStop(0.76, 'rgba(0,0,0,0.42)');
+    tg.addColorStop(1.0, 'rgba(0,0,0,0)');
+    lightCtx.fillStyle = tg;
+    lightCtx.beginPath();
+    lightCtx.arc(tx, ty, rad, 0, Math.PI * 2);
+    lightCtx.fill();
+
+    // Standing brazier light pool
+    const bx = (BRAZIER_POS.col + 0.5) * TILE * lightScale;
+    const by = (BRAZIER_POS.row + 0.45) * TILE * lightScale;
+    const br = (state.inMist ? 2.4 : 3.5) * TILE * lightScale * flicker;
+    const bg = lightCtx.createRadialGradient(bx, by, 4, bx, by, br);
+    bg.addColorStop(0, 'rgba(0,0,0,0.95)');
+    bg.addColorStop(0.55, 'rgba(0,0,0,0.45)');
+    bg.addColorStop(1, 'rgba(0,0,0,0)');
+    lightCtx.fillStyle = bg;
+    lightCtx.beginPath();
+    lightCtx.arc(bx, by, br, 0, Math.PI * 2);
+    lightCtx.fill();
+
+    // Wall torches
+    const wtRad = (state.inMist ? 1.35 : 2.35) * TILE * lightScale;
+    for (const wt of WALL_TORCHES) {
+      const wx = (wt.col + 0.5) * TILE * lightScale;
+      const wy = (wt.row + 0.6) * TILE * lightScale;
+      const wg = lightCtx.createRadialGradient(wx, wy, 2, wx, wy, wtRad);
+      wg.addColorStop(0, 'rgba(0,0,0,0.82)');
+      wg.addColorStop(1, 'rgba(0,0,0,0)');
+      lightCtx.fillStyle = wg;
+      lightCtx.beginPath();
+      lightCtx.arc(wx, wy, wtRad, 0, Math.PI * 2);
+      lightCtx.fill();
+    }
+
+    // Ghost Fire eerie lantern pool
+    const gx = (GHOST_POS.col + 0.5) * TILE * lightScale;
+    const gy = (GHOST_POS.row + 0.45) * TILE * lightScale;
+    const gr = (state.gavinRested ? 3.8 : 2.35) * TILE * lightScale;
+    const gg = lightCtx.createRadialGradient(gx, gy, 3, gx, gy, gr);
+    gg.addColorStop(0, 'rgba(0,0,0,0.95)');
+    gg.addColorStop(0.55, 'rgba(0,0,0,0.42)');
+    gg.addColorStop(1, 'rgba(0,0,0,0)');
+    lightCtx.fillStyle = gg;
+    lightCtx.beginPath();
+    lightCtx.arc(gx, gy, gr, 0, Math.PI * 2);
+    lightCtx.fill();
+
+    // Soft visibility on Rune / Chest so players intuitively see curiosity beacons
+    if (state.runeCount === 0) {
+      const rr = 1.6 * TILE * lightScale;
+      const rg = lightCtx.createRadialGradient((RUNE_POS.col + 0.5) * TILE * lightScale, (RUNE_POS.row + 0.5) * TILE * lightScale, 2, (RUNE_POS.col + 0.5) * TILE * lightScale, (RUNE_POS.row + 0.5) * TILE * lightScale, rr);
+      rg.addColorStop(0, 'rgba(0,0,0,0.82)');
+      rg.addColorStop(1, 'rgba(0,0,0,0)');
+      lightCtx.fillStyle = rg;
+      lightCtx.beginPath();
+      lightCtx.arc((RUNE_POS.col + 0.5) * TILE * lightScale, (RUNE_POS.row + 0.5) * TILE * lightScale, rr, 0, Math.PI * 2);
+      lightCtx.fill();
+    }
+    const cr = 1.65 * TILE * lightScale;
+    const cg = lightCtx.createRadialGradient((CHEST_POS.col + 0.5) * TILE * lightScale, (CHEST_POS.row + 0.5) * TILE * lightScale, 2, (CHEST_POS.col + 0.5) * TILE * lightScale, (CHEST_POS.row + 0.5) * TILE * lightScale, cr);
+    cg.addColorStop(0, 'rgba(0,0,0,0.68)');
+    cg.addColorStop(1, 'rgba(0,0,0,0)');
+    lightCtx.fillStyle = cg;
+    lightCtx.beginPath();
+    lightCtx.arc((CHEST_POS.col + 0.5) * TILE * lightScale, (CHEST_POS.row + 0.5) * TILE * lightScale, cr, 0, Math.PI * 2);
+    lightCtx.fill();
+
+    lightCtx.restore();
+
+    // Blit light mask over main map
+    ctx.drawImage(lightCanvas, 0, 0, COLS * TILE, ROWS * TILE);
+
+    // Subtle warm additive tint right around torch & brazier
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const warmR = state.lightRadius * TILE * 0.62;
+    const warmG = ctx.createRadialGradient(state.px * TILE, (state.py - 0.15) * TILE, 4, state.px * TILE, (state.py - 0.15) * TILE, warmR);
+    warmG.addColorStop(0, 'rgba(245, 176, 76, 0.16)');
+    warmG.addColorStop(1, 'rgba(245, 176, 76, 0)');
+    ctx.fillStyle = warmG;
+    ctx.beginPath();
+    ctx.arc(state.px * TILE, (state.py - 0.15) * TILE, warmR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawEmbersAndParticles(g) {
+    for (const e of embers) {
+      const a = Math.sin(e.life * Math.PI);
+      g.fillStyle = `rgba(255, 198, 102, ${(a * 0.85).toFixed(3)})`;
+      g.beginPath();
+      g.arc(e.x * TILE, e.y * TILE, e.size, 0, Math.PI * 2);
+      g.fill();
+    }
+    for (const p of particles) {
+      g.globalAlpha = Math.max(0, Math.min(1, p.life));
+      g.fillStyle = p.color;
+      g.beginPath();
+      g.arc(p.x * TILE, p.y * TILE, p.size, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+
+  function drawFloatingLabels(g) {
+    g.save();
+    g.font = '700 18px ui-monospace, Consolas, monospace';
+    g.textAlign = 'center';
+    for (const ft of floatTexts) {
+      g.globalAlpha = Math.max(0, Math.min(1, ft.life));
+      g.fillStyle = 'rgba(0,0,0,0.75)';
+      g.fillText(ft.text, ft.x * TILE + 1.5, ft.y * TILE + 1.5);
+      g.fillStyle = ft.color;
+      g.fillText(ft.text, ft.x * TILE, ft.y * TILE);
+    }
+    g.globalAlpha = 1;
+    g.restore();
+  }
+
+  function frame(ts) {
+    const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+    lastTs = ts;
+    update(dt);
+    render(ts / 1000);
+    requestAnimationFrame(frame);
+  }
+
+  /* =========================================================
+   * 10. UI Sync, Folios & Drawers
+   * ========================================================= */
+  const el = {
+    hpFill: document.getElementById('hp-fill'),
+    hpVal: document.getElementById('hp-val'),
+    mpFill: document.getElementById('mp-fill'),
+    mpVal: document.getElementById('mp-val'),
+    defVal: document.getElementById('def-val'),
+    starVal: document.getElementById('star-val'),
+    runeVal: document.getElementById('rune-val'),
+    potionVal: document.getElementById('potion-val'),
+    potionChip: document.getElementById('potion-chip'),
+    timeDot: document.getElementById('time-dot'),
+    timeLabel: document.getElementById('time-label'),
+    mistTag: document.getElementById('mist-tag'),
+    btnTorch: document.getElementById('btn-torch'),
+    btnAudio: document.getElementById('btn-audio'),
+    creaseCount: document.getElementById('crease-count'),
+    drawerCreaseCount: document.getElementById('drawer-crease-count'),
+    toast: document.getElementById('toast'),
+    hintLine: document.getElementById('hint-line'),
+    folioMask: document.getElementById('folio-mask'),
+    folioKicker: document.getElementById('folio-kicker'),
+    folioTitle: document.getElementById('folio-title'),
+    folioBody: document.getElementById('folio-body'),
+    folioActions: document.getElementById('folio-actions'),
+    drawerBackdrop: document.getElementById('drawer-backdrop'),
+    drawerCatalog: document.getElementById('drawer-catalog'),
+    drawerCreases: document.getElementById('drawer-creases'),
+    creaseList: document.getElementById('crease-list'),
+    rssInput: document.getElementById('rss-url-input'),
+  };
+
+  try {
+    if (location.protocol.startsWith('http')) {
+      el.rssInput.value = new URL('./feed.xml', location.href).href;
+    } else {
+      el.rssInput.value = './feed.xml';
+    }
+  } catch { /* keep relative */ }
+
+  function syncHud() {
+    el.hpVal.textContent = `${state.hp}/${state.hpMax}`;
+    el.hpFill.style.width = `${Math.max(0, Math.min(100, (state.hp / state.hpMax) * 100))}%`;
+    el.mpVal.textContent = `${state.mp}/146`;
+    el.defVal.textContent = `DEF ${state.def}`;
+    el.starVal.textContent = `★ ${state.stars}`;
+    el.runeVal.textContent = String(state.runeCount);
+    el.potionVal.textContent = String(state.potions);
+    el.potionChip.classList.toggle('clickable', state.potions > 0);
+    el.timeDot.classList.toggle('night', state.timeOfDay === 'night');
+    el.timeLabel.textContent = state.timeOfDay === 'night' ? '深夜 At Night' : '黄昏 Dusk';
+    el.mistTag.classList.toggle('show', state.inMist);
+    el.btnTorch.classList.toggle('active', state.torchFocus);
+    el.btnTorch.textContent = state.torchFocus ? '举着火把' : '举高火把';
+    el.btnAudio.textContent = state.muted ? '音效 关' : '音效 开';
+    const countStr = `${state.discovered.size}/${CREASE_ORDER.length}`;
+    el.creaseCount.textContent = countStr;
+    el.drawerCreaseCount.textContent = countStr;
+  }
+
+  function showToast(msg, ms = 3600) {
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    if (state.toastTimer) clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(() => {
+      el.toast.classList.remove('show');
+    }, ms);
+  }
+
+  function hideHint() {
+    el.hintLine.classList.add('fade');
+  }
+
+  function openFolio(name) {
+    closeDrawers();
+    if (state.toastTimer) clearTimeout(state.toastTimer);
+    el.toast.classList.remove('show');
+    state.activeFolio = name;
+    if (name === 'chest') renderChestFolio();
+    else if (name === 'bestiary') renderBestiaryFolio();
+    else renderNoteFolio(name);
+    el.folioMask.classList.add('open');
+  }
+
+  function closeFolio() {
+    state.activeFolio = null;
+    el.folioMask.classList.remove('open');
+  }
+
+  function renderNoteFolio(id) {
+    const meta = CREASE_META[id];
+    if (!meta) return;
+    el.folioKicker.textContent = meta.kicker;
+    el.folioTitle.textContent = meta.title;
+    el.folioBody.innerHTML = `
+      <p style="margin:0 0 8px;color:#544232;">${meta.short}</p>
+      <div class="crease-box ${meta.isTrap ? 'trap' : ''}">
+        <p class="crease-row"><span class="crease-tag">我原本以为：</span>${meta.thought}</p>
+        <p class="crease-row"><span class="crease-tag">结果：</span>${meta.result}</p>
+      </div>
+    `;
+    el.folioActions.innerHTML = '';
+    if (id === 'east' && state.potions > 0) {
+      const drinkBtn = document.createElement('button');
+      drinkBtn.className = 'btn-secondary';
+      drinkBtn.type = 'button';
+      drinkBtn.textContent = '喝掉这瓶红药 (+200 HP)';
+      drinkBtn.addEventListener('click', () => {
+        drinkPotion();
+        renderNoteFolio('east');
+      });
+      el.folioActions.appendChild(drinkBtn);
+    }
+    const okBtn = document.createElement('button');
+    okBtn.className = 'btn-primary';
+    okBtn.type = 'button';
+    okBtn.textContent = '收好，继续走';
+    okBtn.addEventListener('click', closeFolio);
+    el.folioActions.appendChild(okBtn);
+  }
+
+  function renderChestFolio() {
+    const meta = CREASE_META.chest;
+    el.folioKicker.textContent = meta.kicker;
+    el.folioTitle.textContent = 'Linen Robes · 亚麻长袍';
+    const equipped = state.robesEquipped;
+    el.folioBody.innerHTML = `
+      <div class="equip-preview">
+        <div class="equip-icon"><div class="robe-swatch"></div></div>
+        <div>
+          <div style="font-weight:700;font-size:15.5px;color:#1f3b5b;">Linen Robes <span style="font-size:12px;font-weight:400;color:#5c6a78;">· 蓝框胸甲</span></div>
+          <div style="font-size:12.5px;color:#4f5f70;margin-top:2px;">Wood Defense +1 · 黄星 +48</div>
+          <div class="delta-grid">
+            <span class="delta-pill ${equipped ? 'equipped' : ''}">${equipped ? 'HP上限 1059（已穿上）' : 'HP上限 1047 → 1059'}</span>
+            <span class="delta-pill ${equipped ? 'equipped' : ''}">${equipped ? 'DEF 17（已穿上）' : 'DEF 11 → 17'}</span>
+            <span class="delta-pill ${equipped ? 'equipped' : ''}">${equipped ? '★ 121（已穿上）' : '★ 73 → 121'}</span>
+          </div>
+        </div>
+      </div>
+      <p style="margin:0 0 8px;font-size:13px;color:${equipped ? '#4c5f2b' : '#7b4f1b'};font-weight:600;">
+        ${equipped ? '已经换上了这件带腰带的浅棕短袖，小人身上的衣服也跟着变了。' : '点开只是预览，胸甲槽还空着——数字变绿不等于已经穿上。'}
+      </p>
+      <div class="crease-box">
+        <p class="crease-row"><span class="crease-tag">我原本以为：</span>${meta.thought}</p>
+        <p class="crease-row"><span class="crease-tag">结果：</span>${meta.result}</p>
+      </div>
+    `;
+    el.folioActions.innerHTML = '';
+    const equipBtn = document.createElement('button');
+    equipBtn.className = 'btn-primary';
+    equipBtn.type = 'button';
+    equipBtn.textContent = equipped ? '已穿上 Linen Robes' : '穿上 Linen Robes';
+    equipBtn.disabled = equipped;
+    equipBtn.addEventListener('click', equipRobes);
+    el.folioActions.appendChild(equipBtn);
+
+    const closeBtn = document.createElement('button');
+    closeBtn.className = 'btn-secondary';
+    closeBtn.type = 'button';
+    closeBtn.textContent = '关掉宝箱';
+    closeBtn.addEventListener('click', closeFolio);
+    el.folioActions.appendChild(closeBtn);
+  }
+
+  function renderBestiaryFolio() {
+    el.folioKicker.textContent = 'HANDBOOK · ANCIENT MINE';
+    el.folioTitle.textContent = '《羊皮图鉴》';
+    const cur = BESTIARY.find((m) => m.id === state.selectedMonster) || BESTIARY[3];
+
+    const listHtml = BESTIARY.map((m) => {
+      if (m.locked) {
+        return `<button class="monster-btn locked" type="button" data-m="${m.id}">${m.name}</button>`;
+      }
+      return `<button class="monster-btn ${m.id === cur.id ? 'active' : ''}" type="button" data-m="${m.id}">${m.name}</button>`;
+    }).join('');
+
+    const portraitHtml = cur.isGhost
+      ? `<div class="monster-portrait"><div class="ghost-flame-badge"></div></div>`
+      : `<div class="monster-portrait">${cur.iconText || cur.icon}</div>`;
+
+    const quoteHtml = cur.quote
+      ? `<blockquote class="quote-block">${cur.quote}<span class="quote-attr">${cur.attr || ''}</span></blockquote>`
+      : '';
+
+    const statsHtml = (cur.stats || []).map((s) => `<span>${s}</span>`).join('');
+
+    el.folioBody.innerHTML = `
+      <div class="bestiary-bar">
+        <div class="realm-tabs">
+          <button class="tab-chip active" type="button" data-realm="greedy">Greedy Cave</button>
+          <button class="tab-chip muted" type="button" data-realm="void">Void Realm</button>
+        </div>
+        <div class="diff-tabs">
+          <button class="tab-chip active" type="button" data-diff="normal">Normal</button>
+          <button class="tab-chip muted" type="button" data-diff="nightmare">Nightmare</button>
+        </div>
+      </div>
+      <div class="monster-list">${listHtml}</div>
+      <div class="monster-card">
+        <div class="monster-top">
+          ${portraitHtml}
+          <div>
+            <div style="font-family:var(--font-serif);font-size:19px;font-weight:700;color:#221810;">${cur.name}</div>
+            <div class="monster-stats">${statsHtml}</div>
+          </div>
+        </div>
+        <p style="margin:0;color:#33261b;font-size:14px;">${cur.desc}</p>
+        ${quoteHtml}
+      </div>
+      <div class="inline-whisper" id="bestiary-whisper">${state.gavinRested && cur.isGhost ? '灯火暖了一瞬。雾好像没有那么冷了。' : ''}</div>
+    `;
+
+    el.folioBody.querySelectorAll('[data-m]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-m');
+        if (id.startsWith('u')) {
+          document.getElementById('bestiary-whisper').textContent = '这一格还锁着，名字被灰纸盖住了。';
+          return;
+        }
+        state.selectedMonster = id;
+        renderBestiaryFolio();
+      });
+    });
+
+    el.folioBody.querySelector('[data-realm="void"]').addEventListener('click', () => {
+      document.getElementById('bestiary-whisper').textContent = '这一页还没翻开过。';
+    });
+
+    el.folioBody.querySelector('[data-diff="nightmare"]').addEventListener('click', () => {
+      document.getElementById('bestiary-whisper').textContent = '点了一下，没有可见变化。';
+    });
+
+    el.folioActions.innerHTML = '';
+    if (cur.isGhost) {
+      const restBtn = document.createElement('button');
+      restBtn.className = 'btn-primary ice';
+      restBtn.type = 'button';
+      restBtn.id = 'btn-gavin-rest';
+      restBtn.textContent = state.gavinRested ? '已经为他举过灯' : '为他举灯片刻';
+      restBtn.disabled = state.gavinRested;
+      restBtn.addEventListener('click', letGavinRest);
+      el.folioActions.appendChild(restBtn);
+    }
+    const closeBtn = document.createElement('button');
+    closeBtn.className = 'btn-secondary';
+    closeBtn.type = 'button';
+    closeBtn.textContent = '合上图鉴';
+    closeBtn.addEventListener('click', closeFolio);
+    el.folioActions.appendChild(closeBtn);
+  }
+
+  function renderCreaseDrawer() {
+    el.creaseList.innerHTML = '';
+    for (const id of CREASE_ORDER) {
+      const m = CREASE_META[id];
+      const unlocked = state.discovered.has(id);
+      const card = document.createElement('div');
+      card.className = `crease-entry ${unlocked ? 'unlocked' : 'locked'}`;
+      card.innerHTML = unlocked
+        ? `<div class="crease-entry-title"><span>${m.icon} ${m.title}</span><span style="color:#e2b866;font-size:11.5px;">已记下</span></div>
+           <div class="crease-entry-sub">${m.thought} → ${m.result}</div>`
+        : `<div class="crease-entry-title"><span>${m.icon} ？？？</span><span style="font-size:11.5px;">未走到</span></div>
+           <div class="crease-entry-sub">${m.hint}</div>`;
+      if (unlocked) {
+        card.addEventListener('click', () => openFolio(id === 'ghost' ? 'bestiary' : id));
+      }
+      el.creaseList.appendChild(card);
+    }
+  }
+
+  function openDrawer(name) {
+    closeFolio();
+    if (!name) {
+      closeDrawers();
+      return;
+    }
+    state.activeDrawer = name;
+    el.drawerBackdrop.classList.add('open');
+    el.drawerCatalog.classList.toggle('open', name === 'catalog');
+    el.drawerCreases.classList.toggle('open', name === 'creases');
+    if (name === 'creases') renderCreaseDrawer();
+  }
+
+  function closeDrawers() {
+    state.activeDrawer = null;
+    el.drawerBackdrop.classList.remove('open');
+    el.drawerCatalog.classList.remove('open');
+    el.drawerCreases.classList.remove('open');
+  }
+
+  function closeAllOverlays() {
+    closeFolio();
+    closeDrawers();
+  }
+
+  /* =========================================================
+   * 11. Event Listeners
+   * ========================================================= */
+  canvas.addEventListener('pointerdown', (e) => {
+    audio.init();
+    if (state.activeFolio || state.activeDrawer) return;
+    const hit = screenToTile(e.clientX, e.clientY);
+    if (hit) startWalkTo(hit.col, hit.row);
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (cam.isMobile) return;
+    state.hoverTile = screenToTile(e.clientX, e.clientY);
+  });
+
+  canvas.addEventListener('pointerleave', () => {
+    state.hoverTile = null;
+  });
+
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (k === 'escape') {
+      closeAllOverlays();
+      return;
+    }
+    if (k === 'h') {
+      toggleCleanMode();
+      return;
+    }
+    if (k === 'j') {
+      openDrawer(state.activeDrawer === 'creases' ? null : 'creases');
+      return;
+    }
+    if (k === ' ') {
+      e.preventDefault();
+      if (!state.activeFolio && !state.activeDrawer) toggleTorchFocus();
+      return;
+    }
+    if (k === 'w' || k === 'arrowup') { e.preventDefault(); stepDirection(0, -1); }
+    else if (k === 's' || k === 'arrowdown') { e.preventDefault(); stepDirection(0, 1); }
+    else if (k === 'a' || k === 'arrowleft') { e.preventDefault(); stepDirection(-1, 0); }
+    else if (k === 'd' || k === 'arrowright') { e.preventDefault(); stepDirection(1, 0); }
+  });
+
+  document.getElementById('btn-catalog').addEventListener('click', () => { audio.init(); openDrawer('catalog'); });
+  document.getElementById('close-catalog').addEventListener('click', closeDrawers);
+  document.getElementById('btn-creases').addEventListener('click', () => { audio.init(); openDrawer('creases'); });
+  document.getElementById('close-creases').addEventListener('click', closeDrawers);
+  document.getElementById('drawer-backdrop').addEventListener('click', closeDrawers);
+  document.getElementById('btn-torch').addEventListener('click', toggleTorchFocus);
+  document.getElementById('btn-clean').addEventListener('click', () => toggleCleanMode(true));
+  document.getElementById('btn-restore-clean').addEventListener('click', () => toggleCleanMode(false));
+  document.getElementById('btn-audio').addEventListener('click', () => {
+    audio.init();
+    audio.setMuted(!state.muted);
+    syncHud();
+  });
+  el.potionChip.addEventListener('click', drinkPotion);
+  document.getElementById('btn-reset').addEventListener('click', resetRun);
+  document.getElementById('btn-copy-rss').addEventListener('click', () => {
+    const val = el.rssInput.value;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(val).then(() => showToast('已复制 RSS 订阅地址。')).catch(() => showToast(`地址：${val}`));
+    } else {
+      el.rssInput.select();
+      showToast(`已选中：${val}`);
+    }
+  });
+  document.getElementById('folio-close').addEventListener('click', closeFolio);
+  el.folioMask.addEventListener('click', (e) => {
+    if (e.target === el.folioMask) closeFolio();
+  });
+
+  /* Read-only diagnostic & test hook */
+  window.__TORCH_MIST__ = {
+    getState() {
+      return {
+        col: state.col,
+        row: state.row,
+        hp: state.hp,
+        hpMax: state.hpMax,
+        mp: state.mp,
+        def: state.def,
+        stars: state.stars,
+        potions: state.potions,
+        bluePotions: state.bluePotions,
+        scrolls: state.scrolls,
+        runeCount: state.runeCount,
+        inMist: state.inMist,
+        timeOfDay: state.timeOfDay,
+        torchFocus: state.torchFocus,
+        robesEquipped: state.robesEquipped,
+        chestOpened: state.chestOpened,
+        eastClaimed: state.eastClaimed,
+        trapDiscovered: state.trapDiscovered,
+        trapHit: state.trapHit,
+        gavinRested: state.gavinRested,
+        lightRadius: Number(state.lightRadius.toFixed(3)),
+        discoveredCount: state.discovered.size,
+        discoveredIds: [...state.discovered],
+        activeFolio: state.activeFolio,
+        activeDrawer: state.activeDrawer,
+        cleanMode: state.cleanMode,
+        muted: state.muted,
+        moving: state.moving,
+        pathLen: state.path.length,
+        audioArmed: state.audioArmed,
+      };
+    },
+    walkTo: (c, r, opts) => startWalkTo(c, r, opts),
+    openDrawer,
+    openFolio,
+    closeAllOverlays,
+    toggleTorchFocus,
+    equipRobes,
+    letGavinRest,
+    drinkPotion,
+    toggleCleanMode,
+    reset: resetRun,
+  };
+
+  syncHud();
+  showToast('你在石砖岔口。左手边是紫符文，东北有宝箱，西边是大片灰雾。', 4600);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
