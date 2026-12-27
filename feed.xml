@@ -2,15 +2,15 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>陈曦的窗 · Chenxi's Window</title>
-    <link>https://OWNER.github.io/chenxi-window/</link>
-    <atom:link href="https://OWNER.github.io/chenxi-window/feed.xml" rel="self" type="application/rss+xml" />
+    <link>https://2426460813-droid.github.io/chenxi-window/</link>
+    <atom:link href="https://2426460813-droid.github.io/chenxi-window/feed.xml" rel="self" type="application/rss+xml" />
     <description>零依赖、打开就能玩的小型互动剧场与光影实验。不立日更 KPI，真有让人眼睛一亮的念头才推新一期。</description>
     <language>zh-CN</language>
     <lastBuildDate>Mon, 28 Dec 2026 03:30:00 +0800</lastBuildDate>
     <generator>Chenxi's Window (hand-written static RSS)</generator>
     <item>
       <title>No.01《火把与灰雾》 · Torch &amp; Mist</title>
-      <link>https://OWNER.github.io/chenxi-window/#issue-01</link>
+      <link>https://2426460813-droid.github.io/chenxi-window/#issue-01</link>
       <guid isPermaLink="false">chenxi-window-issue-01-torch-and-mist</guid>
       <pubDate>Mon, 28 Dec 2026 03:30:00 +0800</pubDate>
       <description><![CDATA[一座 16×11 的微缩石砖地牢：举着火把走进灰雾，看光圈瞬间缩到脚边、听洞窟回声沉下去；在火盆上方避开带黑裂纹的陷阱地砖，翻开羊皮图鉴，为雾深处的蓝白鬼火与那句 "I'm so sorry, Maryanne..." 举灯片刻。单文件零依赖，分层 Canvas 60fps + 纯代码合成 Web Audio。]]></description>

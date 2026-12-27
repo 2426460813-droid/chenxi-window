@@ -17,7 +17,9 @@
 
 ## 直接打开 & 怎么玩
 
-双击仓库里的 [`index.html`](./index.html) 即可离线运行（无需安装依赖、无需本地服务器、不依赖外网字体或 CDN）。
+- **在线直接玩 / Live Play**：[https://2426460813-droid.github.io/chenxi-window/](https://2426460813-droid.github.io/chenxi-window/)
+- **RSS 订阅地址**：[https://2426460813-droid.github.io/chenxi-window/feed.xml](https://2426460813-droid.github.io/chenxi-window/feed.xml)
+- **离线打开**：双击仓库里的 [`index.html`](./index.html) 即可运行（无需安装依赖、无需本地服务器、不依赖外网字体或 CDN）。
 
 | 操作 | 作用 |
 | --- | --- |
@@ -41,8 +43,7 @@
 
 ## 怎么订阅更新
 
-1. **RSS 订阅**：复制仓库站点里的 [`feed.xml`](./feed.xml) 地址到任意 RSS 阅读器。  
-   （首次部署到 GitHub Pages 后，记得把 `feed.xml` 里的 `OWNER` 替换成实际的 GitHub 用户名。）
+1. **RSS 订阅**：复制 [`https://2426460813-droid.github.io/chenxi-window/feed.xml`](https://2426460813-droid.github.io/chenxi-window/feed.xml) 到任意 RSS 阅读器。
 2. **GitHub 订阅**：点击仓库右上角 **Watch → Custom → Releases**，每推新一期时就会收到通知。
 
 ---

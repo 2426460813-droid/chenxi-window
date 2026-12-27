@@ -1560,18 +1560,18 @@
   function drawFloorTile(g, c, r, x, y, ch) {
     const h = hash2(c, r);
     const isMist = ch === 'M' || ch === 'G' || ch === 'K';
-    const baseHue = isMist ? [33, 39, 50] : [36, 40, 50];
+    const baseHue = isMist ? [45, 51, 62] : [52, 55, 64];
     const jitter = Math.floor((h - 0.5) * 10);
     g.fillStyle = `rgb(${baseHue[0] + jitter}, ${baseHue[1] + jitter}, ${baseHue[2] + jitter})`;
     g.fillRect(x, y, TILE, TILE);
 
     // Beveled stone slab mortar lines
-    g.strokeStyle = 'rgba(10, 12, 18, 0.72)';
+    g.strokeStyle = 'rgba(14, 16, 22, 0.56)';
     g.lineWidth = 2;
     g.strokeRect(x + 1, y + 1, TILE - 2, TILE - 2);
 
     // Inner stone top-left highlight & bottom-right shadow
-    g.strokeStyle = isMist ? 'rgba(125, 146, 170, 0.12)' : 'rgba(190, 182, 165, 0.08)';
+    g.strokeStyle = isMist ? 'rgba(145, 168, 192, 0.16)' : 'rgba(214, 206, 188, 0.12)';
     g.lineWidth = 1;
     g.beginPath();
     g.moveTo(x + 3, y + TILE - 4);
@@ -1607,6 +1607,20 @@
       sg.addColorStop(1, 'rgba(4, 6, 10, 0)');
       g.fillStyle = sg;
       g.fillRect(x, y, TILE, 18);
+    }
+    if (tileAt(c - 1, r) === 'W') {
+      const sgw = g.createLinearGradient(x, 0, x + 12, 0);
+      sgw.addColorStop(0, 'rgba(4, 6, 10, 0.44)');
+      sgw.addColorStop(1, 'rgba(4, 6, 10, 0)');
+      g.fillStyle = sgw;
+      g.fillRect(x, y, 12, TILE);
+    }
+    if (tileAt(c + 1, r) === 'W') {
+      const sge = g.createLinearGradient(x + TILE, 0, x + TILE - 12, 0);
+      sge.addColorStop(0, 'rgba(4, 6, 10, 0.44)');
+      sge.addColorStop(1, 'rgba(4, 6, 10, 0)');
+      g.fillStyle = sge;
+      g.fillRect(x + TILE - 12, y, 12, TILE);
     }
 
     // Slight moss corner accent near east corridor & chest
@@ -1657,33 +1671,60 @@
 
   function drawWallTile(g, c, r, x, y) {
     const h = hash2(c + 13, r + 29);
-    const southWalkable = tileAt(c, r + 1) !== 'W' && tileAt(c, r + 1) !== '#';
+    const isWalk = (cc, rr) => {
+      const t = tileAt(cc, rr);
+      return t !== 'W' && t !== '#';
+    };
+    const southWalkable = isWalk(c, r + 1);
+    const northWalkable = isWalk(c, r - 1);
+    const westWalkable = isWalk(c - 1, r);
+    const eastWalkable = isWalk(c + 1, r);
     const topHeight = southWalkable ? Math.round(TILE * 0.52) : TILE;
 
-    // Top chiseled cap
-    const shade = 20 + Math.floor(h * 8);
-    g.fillStyle = `rgb(${shade}, ${shade + 4}, ${shade + 12})`;
+    // Top chiseled cap (unmistakably dark quarry stone)
+    const shade = 16 + Math.floor(h * 6);
+    g.fillStyle = `rgb(${shade}, ${shade + 3}, ${shade + 11})`;
     g.fillRect(x, y, TILE, topHeight);
 
-    // Subtle stone rim bevel on top
-    g.fillStyle = 'rgba(145, 158, 178, 0.1)';
-    g.fillRect(x, y, TILE, 3);
-    g.strokeStyle = 'rgba(7, 9, 14, 0.8)';
+    // Subtle diagonal quarry hatch texture inside wall cap
+    g.save();
+    g.beginPath();
+    g.rect(x + 2, y + 2, TILE - 4, topHeight - 4);
+    g.clip();
+    g.strokeStyle = 'rgba(148, 162, 186, 0.08)';
+    g.lineWidth = 1;
+    for (let d = -TILE; d < TILE * 2; d += 12) {
+      g.beginPath();
+      g.moveTo(x + d, y);
+      g.lineTo(x + d - topHeight, y + topHeight);
+      g.stroke();
+    }
+    g.restore();
+
+    // Inner bevel outline
+    g.strokeStyle = 'rgba(6, 8, 12, 0.85)';
     g.lineWidth = 1.5;
     g.strokeRect(x + 0.75, y + 0.75, TILE - 1.5, topHeight - 1.5);
+
+    // Crisp raised carved parapet rim along every side bordering a walkable tile
+    g.fillStyle = 'rgba(196, 206, 222, 0.36)';
+    if (northWalkable) g.fillRect(x, y, TILE, 2);
+    if (westWalkable) g.fillRect(x, y, 2, topHeight);
+    if (eastWalkable) g.fillRect(x + TILE - 2, y, 2, topHeight);
+    if (southWalkable) g.fillRect(x, y + topHeight - 2, TILE, 2);
 
     // 2.5D south-facing masonry brick wall
     if (southWalkable) {
       const fy = y + topHeight;
       const fh = TILE - topHeight;
       const wg = g.createLinearGradient(0, fy, 0, fy + fh);
-      wg.addColorStop(0, '#3a404f');
-      wg.addColorStop(1, '#1e232e');
+      wg.addColorStop(0, '#4c5366');
+      wg.addColorStop(1, '#272d3b');
       g.fillStyle = wg;
       g.fillRect(x, fy, TILE, fh);
 
       // Brick courses
-      g.strokeStyle = 'rgba(8, 10, 15, 0.72)';
+      g.strokeStyle = 'rgba(10, 12, 18, 0.72)';
       g.lineWidth = 1.4;
       const midY = fy + fh * 0.52;
       g.beginPath();
@@ -1700,7 +1741,7 @@
       g.stroke();
 
       // Lip highlight between wall top and face
-      g.fillStyle = 'rgba(218, 206, 182, 0.15)';
+      g.fillStyle = 'rgba(232, 220, 196, 0.3)';
       g.fillRect(x, fy, TILE, 2);
     }
   }
@@ -2405,6 +2446,28 @@
     drawMistSilhouettes(ctx, nowSec);
 
     // Layer 6: Ghost Fire & Explorer sprite (depth sorted loosely by y)
+    if (state.path.length > 0 && !state.cleanMode) {
+      ctx.save();
+      const lastIdx = state.path.length - 1;
+      for (let i = 0; i < state.path.length; i++) {
+        const [pc, pr] = state.path[i];
+        const px = (pc + 0.5) * TILE;
+        const py = (pr + 0.5) * TILE;
+        if (i === lastIdx) {
+          ctx.strokeStyle = 'rgba(245, 196, 102, 0.58)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(pc * TILE + 11, pr * TILE + 11, TILE - 22, TILE - 22, 10);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = 'rgba(245, 196, 102, 0.45)';
+          ctx.beginPath();
+          ctx.arc(px, py, 4.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
     drawGhostFire(ctx, nowSec);
     drawExplorer(ctx, nowSec);
 
